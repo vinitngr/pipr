@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Flow</title>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --line:#e3e5ea; --line2:#d0d4db; --text:#1c2024; --muted:#6b7280;
+  --accent:#3b5bdb; --accent-soft:#eef2ff; --danger:#e5484d; --ok:#2f9e44; --warn:#f59f00;
+  --t-pdf:#e5484d; --t-image:#8e4ec6; --t-file:#f76b15; --t-text:#2f9e44; --t-number:#1c7ed6;
+  --t-boolean:#f59f00; --t-json:#0ca678; --t-any:#868e96;
+  --r:8px; --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line2);background:#fff;border-radius:6px;padding:6px 12px;white-space:nowrap}
+button:hover{background:#f1f3f5}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{filter:brightness(1.08)}
+button.danger{color:var(--danger)}
+button.sm{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],input[type=password],select,textarea{border:1px solid var(--line2);border-radius:6px;padding:6px 8px;background:#fff;width:100%;min-width:0}
+textarea{resize:vertical;min-height:60px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.muted{color:var(--muted)} .mono{font-family:var(--mono)} .small{font-size:12px}
+.row{display:flex;gap:8px;align-items:center} .grow{flex:1} .wrap{flex-wrap:wrap}
+h1,h2,h3{margin:0;font-weight:600} h2{font-size:18px} h3{font-size:15px}
+
+/* app shell */
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:20px;padding:0 16px;height:52px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+.brand{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.brand b{background:var(--accent);color:#fff;border-radius:6px;padding:2px 7px;font-size:13px}
+nav{display:flex;gap:4px;height:100%}
+nav button{border:0;border-radius:0;background:none;padding:0 14px;height:100%;color:var(--muted);border-bottom:2px solid transparent}
+nav button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;overflow:auto;display:none}
+.view.on{display:block}
+.page{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+.page-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.page-head p{margin:2px 0 0}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px}
+.card.click{cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.card.click:hover{border-color:var(--accent);box-shadow:0 2px 10px rgba(59,91,219,.08)}
+.card .ct{display:flex;gap:10px;align-items:center;font-weight:600}
+.card .ic{font-size:20px;width:34px;height:34px;display:grid;place-items:center;background:var(--bg);border-radius:8px;flex:none}
+.card p{margin:0;color:var(--muted);font-size:13px}
+.card .ports{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.sec-title{margin:26px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:20px;background:var(--bg);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.tag.b{background:var(--accent-soft);color:var(--accent);border-color:#d5ddff}
+
+/* table */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafbfc}
+tr:last-child td{border-bottom:0}
+td .row{justify-content:flex-end}
+.empty{padding:40px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line2);border-radius:var(--r)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(20,24,32,.35);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:40px 16px;overflow:auto}
+.modal-bg.on{display:flex}
+.modal{background:var(--panel);border-radius:12px;width:min(640px,100%);box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-b{padding:18px}
+.x{border:0;background:none;font-size:20px;line-height:1;padding:4px 8px;color:var(--muted)}
+
+/* runner form */
+.form{display:flex;flex-direction:column;gap:14px}
+.field label.l{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin-bottom:5px}
+.field .help{font-size:12px;color:var(--muted);margin-top:3px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px}
+.drop{border:1.5px dashed var(--line2);border-radius:8px;padding:10px;background:#fafbfc}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.chips{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 6px 4px 10px;font-size:13px}
+.chip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{padding:1px 6px;font-size:12px}
+.results{margin-top:6px;display:flex;flex-direction:column;gap:8px}
+.res{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fafbfc}
+.res .rk{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.res pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12px/1.5 var(--mono);background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;max-height:220px;overflow:auto}
+.fileline{display:flex;align-items:center;gap:8px;padding:4px 0}
+.fileline .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.err{color:var(--danger);background:#fff5f5;border:1px solid #ffd8d8;border-radius:8px;padding:10px;font-size:13px;white-space:pre-wrap}
+
+/* toast */
+#toasts{position:fixed;bottom:18px;right:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{background:#1c2024;color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:360px}
+.toast.err{background:var(--danger)}
+
+/* ===== editor ===== */
+#v-editor{display:none;overflow:hidden}
+#v-editor.on{display:flex;flex-direction:column}
+.ed-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.ed-bar input.wfname{width:230px;font-weight:600}
+.ed-bar input.wfdesc{width:260px}
+.ed-bar .sep{width:1px;height:24px;background:var(--line)}
+.ed-banner{background:#fff9db;border-bottom:1px solid #ffe066;padding:6px 14px;font-size:13px;flex:none}
+.ed-body{flex:1;display:flex;min-height:0}
+.palette{width:250px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.palette .ps{padding:10px;border-bottom:1px solid var(--line)}
+.palette .pl{overflow:auto;flex:1;padding:6px 8px 20px}
+.pg-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 6px 4px;cursor:pointer;user-select:none}
+.pg-h .cnt{margin-left:auto;font-weight:500}
+.pitem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:grab;font-size:13px;user-select:none}
+.pitem:hover{background:var(--bg)}
+.pitem .pi{width:22px;text-align:center}
+.pitem small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
+.canvas{flex:1;position:relative;overflow:hidden;background-color:#f7f8fa;background-image:radial-gradient(#d4d8df 1px,transparent 1px);background-size:20px 20px;cursor:default}
+.canvas.panning{cursor:grabbing}
+.layer{position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 0}
+svg.edges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+svg.edges path.vis{fill:none;stroke-width:2.2}
+svg.edges path.hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
+svg.edges path.vis.sel{stroke-width:4;stroke-dasharray:6 4}
+svg.edges path.tmp{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4}
+.cv-tools{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:5}
+.cv-hint{position:absolute;left:12px;right:130px;bottom:12px;width:max-content;max-width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted);z-index:5;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+.cv-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;text-align:center}
+
+.node{position:absolute;width:250px;background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:12.5px}
+.node.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.node.st-running{border-color:var(--warn)}
+.node.st-done{border-color:var(--ok)}
+.node.st-error{border-color:var(--danger)}
+.nhead{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);cursor:move;border-radius:10px 10px 0 0;user-select:none;background:#fafbfc}
+.nhead .ntitle{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nhead .nstat{font-size:11px;color:var(--muted)}
+.node.st-done .nstat{color:var(--ok)} .node.st-error .nstat{color:var(--danger)} .node.st-running .nstat{color:var(--warn)}
+.nhead button{border:0;background:none;padding:0 4px;color:var(--muted);font-size:15px;line-height:1}
+.nhead button:hover{color:var(--danger)}
+.nsub{padding:3px 10px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.nsub a{color:var(--accent);cursor:pointer;margin-left:auto}
+.nports{display:flex;justify-content:space-between;padding:6px 0;gap:6px}
+.pcol{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pcol.out{align-items:flex-end;text-align:right}
+.prow{position:relative;padding:1px 12px;display:flex;align-items:center;gap:4px;min-height:18px;white-space:nowrap}
+.prow em{font-style:normal;font-size:10px;color:var(--muted);font-family:var(--mono)}
+.port{position:absolute;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2);cursor:crosshair;z-index:2}
+.port.in{left:-7px} .port.out{right:-7px}
+.port.list{border-radius:3px}
+.port:hover{transform:scale(1.3)}
+.port.hl{box-shadow:0 0 0 3px var(--accent)}
+.nparams{padding:4px 10px 8px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)}
+.nparams:empty{display:none}
+.prm{position:relative}
+.prm .port{top:9px;left:-17px;width:10px;height:10px;margin-top:-5px;opacity:.55}
+.prm .port:hover,.prm.linked .port{opacity:1}
+.prm label{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.prm input[type=text],.prm input[type=number],.prm input[type=password],.prm select,.prm textarea{padding:3px 6px;font-size:12px;border-radius:5px}
+.prm textarea{min-height:44px}
+.prm .chk{font-size:12px}
+.prm.linked input,.prm.linked select,.prm.linked textarea{background:#f1f3f5;color:var(--muted)}
+.prm .lk{font-size:10px;color:var(--accent);margin-left:4px}
+.nres{padding:6px 10px;border-top:1px solid var(--line);font-size:11.5px;display:none;background:#fcfcfd;border-radius:0 0 10px 10px}
+.nres.on{display:block}
+.nres .e{color:var(--danger);white-space:pre-wrap}
+.nres .o{display:flex;gap:6px;align-items:center;overflow:hidden}
+.nres .o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nres a{color:var(--accent);cursor:pointer}
+
+.drawer{width:340px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column;min-height:0}
+.drawer.on{display:flex}
+.drawer .dh{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.drawer .db{overflow:auto;padding:14px;flex:1}
+.wf-card .meta{display:flex;gap:6px;flex-wrap:wrap;font-size:11px}
+.wf-card .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+kbd{font:11px var(--mono);background:#fff;border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>PDF</b>Flow</div>
+    <nav id="nav">
+      <button data-tab="tools">Tools</button>
+      <button data-tab="workflows">Workflows</button>
+      <button data-tab="editor">Editor</button>
+      <button data-tab="files">Files</button>
+      <button data-tab="history">History</button>
+    </nav>
+    <div class="grow"></div>
+    <label class="chk small muted"><input type="checkbox" id="autosave"> Save outputs to Files</label>
+  </header>
+  <main>
+    <section class="view" id="v-tools"></section>
+    <section class="view" id="v-workflows"></section>
+    <section class="view" id="v-editor"></section>
+    <section class="view" id="v-files"></section>
+    <section class="view" id="v-history"></section>
+  </main>
+</div>
+<div class="modal-bg" id="modal"><div class="modal"><div class="modal-h"><span id="modal-ic" style="font-size:20px"></span><h3 id="modal-t" class="grow"></h3><button class="x" id="modal-x">×</button></div><div class="modal-b" id="modal-b"></div></div></div>
+<div id="toasts"></div>
+<input type="file" id="importer" accept=".json,application/json" hidden>
+<script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
+
+
+	</script>
+<script>'use strict';
+/* =====================================================================
+   PDF Flow — offline PDF tools + node-based workflow builder (prototype)
+   Architecture:
+     CORE nodes (code)  ->  Built-in workflows (JSON graphs of nodes)
+                        ->  My workflows (user graphs, may embed any of the above as nodes)
+   Every workflow exposes an interface via "Workflow Input" / "Workflow Output"
+   nodes, so any workflow can itself be used as a node (wf:<id>).
+   ===================================================================== */
+const { PDFDocument, StandardFonts, rgb, degrees, PDFName, PDFDict, PDFArray,
+        PDFRawStream, PDFHexString, PDFString, PDFRef } = PDFLib;
+
+/* ---------------- small helpers ---------------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtBytes = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+const baseName = n => String(n || 'file').replace(/\.[^.]+$/, '');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+function toast(msg, err) { const t = h(`<div class="toast ${err ? 'err' : ''}">${esc(msg)}</div>`); $('#toasts').append(t); setTimeout(() => t.remove(), err ? 5000 : 2600); }
+function concatBytes(...arrs) { const len = arrs.reduce((s, a) => s + a.length, 0); const out = new Uint8Array(len); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; }
+const toHex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+function downloadBytes(bytes, name, mime) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime || 'application/octet-stream' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function openBytes(bytes, mime) { const url = URL.createObjectURL(new Blob([bytes], { type: mime })); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+
+/* ---------------- localStorage ---------------- */
+const LS = {
+  k: k => 'pdfflow.' + k,
+  get(k, d) { try { const v = localStorage.getItem(this.k(k)); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(this.k(k), JSON.stringify(v)); } catch { } },
+  del(k) { try { localStorage.removeItem(this.k(k)); } catch { } }
+};
+
+/* ---------------- IndexedDB ---------------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res) => {
+      let req;
+      try { req = indexedDB.open('pdfflow', 1); } catch (e) { console.warn('IndexedDB unavailable', e); return res(null); }
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        for (const s of ['workflows', 'files', 'runs']) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
+      };
+      req.onsuccess = () => { this.db = req.result; res(this.db); };
+      req.onerror = () => { console.warn('IndexedDB error', req.error); res(null); };
+    });
+  },
+  tx(store, mode, fn) {
+    if (!this.db) return Promise.resolve(mode === 'readonly' ? [] : null);
+    return new Promise((res, rej) => { const t = this.db.transaction(store, mode); const r = fn(t.objectStore(store)); t.oncomplete = () => res(r?.result); t.onerror = () => rej(t.error); });
+  },
+  put(s, v) { return this.tx(s, 'readwrite', st => st.put(v)); },
+  get(s, id) { return this.tx(s, 'readonly', st => st.get(id)); },
+  all(s) { return this.tx(s, 'readonly', st => st.getAll()).then(r => r || []); },
+  del(s, id) { return this.tx(s, 'readwrite', st => st.delete(id)); },
+  clear(s) { return this.tx(s, 'readwrite', st => st.clear()); }
+};
+
+/* ---------------- values & types ---------------- */
+// Runtime values: binary => {kind:'pdf'|'image'|'file', name, mime, bytes}; text => string; number; boolean; json => object; lists => arrays
+const mkPdf = (name, bytes) => ({ kind: 'pdf', name, mime: 'application/pdf', bytes });
+const mkFile = (name, mime, bytes) => ({ kind: 'file', name, mime, bytes });
+const isBin = v => v && typeof v === 'object' && v.bytes instanceof Uint8Array;
+async function fileToValue(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const img = (file.type || '').startsWith('image/');
+  return { kind: pdf ? 'pdf' : img ? 'image' : 'file', name: file.name, mime: file.type || (pdf ? 'application/pdf' : 'application/octet-stream'), bytes };
+}
+function summarize(v) {
+  if (v === undefined || v === null) return '—';
+  if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? '' : 's'}`;
+  if (isBin(v)) return `${v.name} · ${fmtBytes(v.bytes.length)}`;
+  if (typeof v === 'object') return JSON.stringify(v).slice(0, 80);
+  return String(v).slice(0, 80);
+}
+function asText(v) {
+  if (v === undefined || v === null) return '';
+  if (Array.isArray(v)) return v.map(asText).join(', ');
+  if (isBin(v)) return v.name;
+  if (typeof v === 'object') return JSON.stringify(v, null, 2);
+  return String(v);
+}
+const TYPES = ['pdf', 'image', 'file', 'text', 'number', 'boolean', 'json', 'any'];
+const isList = t => String(t).endsWith('[]');
+const baseOf = t => String(t).replace('[]', '');
+const typeColor = t => `var(--t-${baseOf(t)}, var(--t-any))`;
+function compat(o, i) {
+  if (i === 'any' || o === 'any') return true;
+  const ol = isList(o), il = isList(i), ob = baseOf(o), ib = baseOf(i);
+  const ok = ob === ib || ib === 'any' || ob === 'any' || (ib === 'file' && ['pdf', 'image'].includes(ob)) || (ib === 'text' && ['number', 'boolean'].includes(ob));
+  if (!ok) return false;
+  return il ? true : !ol;
+}
+function needPdf(v, label = 'Input') { if (!isBin(v) || (v.kind !== 'pdf' && !/\.pdf$/i.test(v.name))) throw new Error(`${label} must be a PDF`); return v; }
+async function loadPdf(v) {
+  needPdf(v);
+  try { return await PDFDocument.load(v.bytes, { updateMetadata: false }); }
+  catch (e) { if (/encrypt/i.test(e.message)) throw new Error(`"${v.name}" is password protected. Put an "Unlock PDF" node before this one.`); throw e; }
+}
+const savePdf = async (doc, name, opts) => mkPdf(name, await doc.save(opts));
+const PAGE_SIZES = { 'A4': [595.28, 841.89], 'A4 landscape': [841.89, 595.28], 'Letter': [612, 792], 'Legal': [612, 1008] };
+function hexToRgb(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); const n = m ? parseInt(m[1], 16) : 0; return rgb((n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); }
+
+// "1-3, 5, 8-" (1-based, supports descending "5-1" and "last")
+function parseRanges(str, total, { allowEmptyAll = true } = {}) {
+  const s = String(str ?? '').trim().toLowerCase();
+  if (!s) return allowEmptyAll ? [...Array(total).keys()] : [];
+  const out = [];
+  const num = x => { x = x.trim(); if (x === 'last' || x === 'end') return total; const n = parseInt(x, 10); if (isNaN(n)) throw new Error(`Bad page number "${x}"`); return n < 0 ? total + n + 1 : n; };
+  for (const part of s.split(',').map(p => p.trim()).filter(Boolean)) {
+    if (part.includes('-') && !/^-\d+$/.test(part)) {
+      let [a, b] = part.split('-'); a = a.trim() ? num(a) : 1; b = b.trim() ? num(b) : total;
+      const step = a <= b ? 1 : -1; for (let p = a; step > 0 ? p <= b : p >= b; p += step) out.push(p);
+    } else out.push(num(part));
+  }
+  for (const p of out) if (p < 1 || p > total) throw new Error(`Page ${p} is out of range (document has ${total} pages)`);
+  return out.map(p => p - 1);
+}
+
+/* ---------------- crypto: MD5, RC4, PDF standard security handler ---------------- */
+const MD5_K = Int32Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) | 0);
+const MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+function md5(bytes) {
+  const len = bytes.length, total = (((len + 8) >> 6) + 1) * 64, buf = new Uint8Array(total);
+  buf.set(bytes); buf[len] = 0x80;
+  const dv = new DataView(buf.buffer); dv.setUint32(total - 8, (len * 8) >>> 0, true); dv.setUint32(total - 4, Math.floor(len / 0x20000000), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476; const M = new Int32Array(16);
+  for (let off = 0; off < total; off += 64) {
+    for (let i = 0; i < 16; i++) M[i] = dv.getInt32(off + i * 4, true);
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      const s = MD5_S[(i >> 4) * 4 + (i & 3)];
+      F = (F + A + MD5_K[i] + M[g]) | 0; A = D; D = C; C = B; B = (B + ((F << s) | (F >>> (32 - s)))) | 0;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  const out = new Uint8Array(16), o = new DataView(out.buffer);
+  o.setInt32(0, a0, true); o.setInt32(4, b0, true); o.setInt32(8, c0, true); o.setInt32(12, d0, true); return out;
+}
+function rc4(key, data) {
+  const S = new Uint8Array(256); for (let i = 0; i < 256; i++) S[i] = i;
+  for (let i = 0, j = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; }
+  const out = new Uint8Array(data.length);
+  for (let k = 0, i = 0, j = 0; k < data.length; k++) { i = (i + 1) & 255; j = (j + S[i]) & 255; const t = S[i]; S[i] = S[j]; S[j] = t; out[k] = data[k] ^ S[(S[i] + S[j]) & 255]; }
+  return out;
+}
+const PDF_PAD = Uint8Array.from('28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A'.match(/../g), x => parseInt(x, 16));
+function padPw(pw) { const b = Uint8Array.from(String(pw || ''), c => c.charCodeAt(0) & 255).slice(0, 32); return concatBytes(b, PDF_PAD.slice(0, 32 - b.length)); }
+const int32le = n => { const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, n, true); return b; };
+function ownerKey(ownerPw, R, keyLen) { let h = md5(padPw(ownerPw)); if (R >= 3) for (let i = 0; i < 50; i++) h = md5(h.slice(0, keyLen)); return h.slice(0, keyLen); }
+function computeO(ownerPw, userPw, R, keyLen) {
+  const key = ownerKey(ownerPw || userPw, R, keyLen); let o = rc4(key, padPw(userPw));
+  if (R >= 3) for (let i = 1; i <= 19; i++) o = rc4(key.map(b => b ^ i), o); return o;
+}
+function computeKey(paddedPw, O, P, id0, R, keyLen, encMeta = true) {
+  let h = md5(concatBytes(paddedPw, O.slice(0, 32), int32le(P), id0, (R >= 4 && !encMeta) ? new Uint8Array([255, 255, 255, 255]) : new Uint8Array(0)));
+  if (R >= 3) for (let i = 0; i < 50; i++) h = md5(h.slice(0, keyLen)); return h.slice(0, keyLen);
+}
+function computeU(key, id0, R) {
+  if (R === 2) return rc4(key, PDF_PAD);
+  let x = rc4(key, md5(concatBytes(PDF_PAD, id0))); for (let i = 1; i <= 19; i++) x = rc4(key.map(b => b ^ i), x);
+  return concatBytes(x, new Uint8Array(16));
+}
+function objKey(key, num, gen, aes) {
+  const salt = aes ? new Uint8Array([0x73, 0x41, 0x6c, 0x54]) : new Uint8Array(0);
+  return md5(concatBytes(key, new Uint8Array([num & 255, num >> 8 & 255, num >> 16 & 255, gen & 255, gen >> 8 & 255]), salt)).slice(0, Math.min(key.length + 5, 16));
+}
+async function walkStrings(obj, f) {
+  const tr = async v => (v instanceof PDFString || v instanceof PDFHexString) ? PDFHexString.of(toHex(await f(v.asBytes()))) : null;
+  if (obj instanceof PDFDict) { for (const [k, v] of obj.entries()) { const n = await tr(v); if (n) obj.set(k, n); else await walkStrings(v, f); } }
+  else if (obj instanceof PDFArray) { for (let i = 0; i < obj.size(); i++) { const v = obj.get(i); const n = await tr(v); if (n) obj.set(i, n); else await walkStrings(v, f); } }
+}
+const streamType = s => { const t = s.dict.get(PDFName.of('Type')); return t ? t.toString() : ''; };
+async function encryptPdf(bytes, { userPw = '', ownerPw = '', print = true, copy = false, modify = false, annotate = false }) {
+  let doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  doc = await PDFDocument.load(await doc.save({ useObjectStreams: false }), { updateMetadata: false });
+  const ctx = doc.context, R = 3, keyLen = 16;
+  const id0 = crypto.getRandomValues(new Uint8Array(16));
+  let P = -3904; // 0xFFFFF0C0 — reserved bits set
+  if (print) P |= 4 | 2048; if (modify) P |= 8 | 1024; if (copy) P |= 16 | 512; if (annotate) P |= 32 | 256;
+  const O = computeO(ownerPw, userPw, R, keyLen), key = computeKey(padPw(userPw), O, P, id0, R, keyLen), U = computeU(key, id0, R);
+  for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+    const k = objKey(key, ref.objectNumber, ref.generationNumber, false), f = async d => rc4(k, d);
+    if (obj instanceof PDFRawStream) {
+      if (['/XRef', '/ObjStm'].includes(streamType(obj))) continue;
+      await walkStrings(obj.dict, f); ctx.assign(ref, PDFRawStream.of(obj.dict, rc4(k, obj.contents)));
+    } else if (obj instanceof PDFDict || obj instanceof PDFArray) await walkStrings(obj, f);
+    else if (obj instanceof PDFString || obj instanceof PDFHexString) ctx.assign(ref, PDFHexString.of(toHex(rc4(k, obj.asBytes()))));
+  }
+  const encRef = ctx.register(ctx.obj({ Filter: 'Standard', V: 2, R: 3, Length: 128, P, O: PDFHexString.of(toHex(O)), U: PDFHexString.of(toHex(U)) }));
+  ctx.trailerInfo.Encrypt = encRef;
+  const idh = PDFHexString.of(toHex(id0)); ctx.trailerInfo.ID = ctx.obj([idh, idh]);
+  return doc.save({ useObjectStreams: false, updateFieldAppearances: false, addDefaultPage: false });
+}
+async function aesDecrypt(k, data) {
+  if (data.length < 32) return new Uint8Array(0);
+  const ck = await crypto.subtle.importKey('raw', k, 'AES-CBC', false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-CBC', iv: data.slice(0, 16) }, ck, data.slice(16)));
+}
+async function decryptPdf(bytes, password) {
+  try { return await decryptPdfInner(bytes, password); }
+  catch (e) { if (/password|not supported|Only password/i.test(e.message)) throw e; throw new Error('Could not decrypt this PDF in the browser (' + e.message + '). Files using encrypted object streams or AES-256 are not supported by this prototype.'); }
+}
+async function decryptPdfInner(bytes, password) {
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+  const ctx = doc.context, encRef = ctx.trailerInfo.Encrypt;
+  if (!encRef) return bytes; // not encrypted — passthrough
+  const enc = ctx.lookup(encRef), g = n => enc.get(PDFName.of(n));
+  const V = g('V')?.asNumber?.() ?? 0, R = g('R')?.asNumber?.() ?? 2, P = g('P')?.asNumber?.() | 0;
+  if (V >= 5 || R >= 5) throw new Error('AES-256 encrypted PDFs are not supported in this prototype (RC4 40/128 and AES-128 are).');
+  if (g('Filter')?.toString() !== '/Standard') throw new Error('Only password (Standard) security is supported');
+  const O = g('O').asBytes(), U = g('U').asBytes();
+  const encMeta = g('EncryptMetadata')?.asBoolean?.() !== false;
+  const idArr = ctx.lookup(ctx.trailerInfo.ID); const id0 = idArr ? ctx.lookup(idArr.get(0)).asBytes() : new Uint8Array(0);
+  let keyLen = V === 1 ? 5 : (g('Length')?.asNumber?.() || 40) / 8, aesStm = false, aesStr = false, idStm = false, idStr = false;
+  if (V === 4) {
+    keyLen = 16; const cf = ctx.lookup(g('CF'));
+    const cfm = name => { if (!name || name.toString() === '/Identity') return 'id'; const d = cf && ctx.lookup(cf.get(PDFName.of(name.toString().slice(1)))); return d?.get(PDFName.of('CFM'))?.toString(); };
+    const s = cfm(g('StmF')), t = cfm(g('StrF'));
+    aesStm = s === '/AESV2'; aesStr = t === '/AESV2'; idStm = s === 'id'; idStr = t === 'id';
+    if (s === '/AESV3' || t === '/AESV3') throw new Error('AES-256 not supported');
+  }
+  const check = key => { const u = computeU(key, id0, R); const n = R === 2 ? 32 : 16; for (let i = 0; i < n; i++) if (u[i] !== U[i]) return false; return true; };
+  let key = computeKey(padPw(password), O, P, id0, R, keyLen, encMeta);
+  if (!check(key)) { // try as owner password
+    const ok = ownerKey(password, R, keyLen); let up = O.slice(0, 32);
+    if (R === 2) up = rc4(ok, up); else for (let i = 19; i >= 0; i--) up = rc4(ok.map(b => b ^ i), up);
+    key = computeKey(up, O, P, id0, R, keyLen, encMeta);
+    if (!check(key)) throw new Error('Wrong password');
+  }
+  const encNum = encRef instanceof PDFRef ? encRef.objectNumber : -1;
+  for (const [ref, obj] of ctx.enumerateIndirectObjects()) {
+    if (ref.objectNumber === encNum) continue;
+    const kS = objKey(key, ref.objectNumber, ref.generationNumber, aesStm), kT = objKey(key, ref.objectNumber, ref.generationNumber, aesStr);
+    const fStr = async d => idStr ? d : aesStr ? aesDecrypt(kT, d) : rc4(kT, d);
+    if (obj instanceof PDFRawStream) {
+      const t = streamType(obj);
+      if (t === '/XRef') { ctx.delete(ref); continue; }
+      await walkStrings(obj.dict, fStr);
+      if (idStm || (t === '/Metadata' && !encMeta)) continue;
+      ctx.assign(ref, PDFRawStream.of(obj.dict, aesStm ? await aesDecrypt(kS, obj.contents) : rc4(kS, obj.contents)));
+    } else if (obj instanceof PDFDict || obj instanceof PDFArray) await walkStrings(obj, fStr);
+    else if (obj instanceof PDFString || obj instanceof PDFHexString) ctx.assign(ref, PDFHexString.of(toHex(await fStr(obj.asBytes()))));
+  }
+  delete ctx.trailerInfo.Encrypt; if (encRef instanceof PDFRef) ctx.delete(encRef);
+  const clean = await PDFDocument.load(await doc.save({ useObjectStreams: false, updateFieldAppearances: false, addDefaultPage: false }), { updateMetadata: false });
+  return clean.save();
+}
+
+/* ---------------- zip (store) ---------------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0; const used = new Set();
+  for (const f of files) {
+    let name = f.name; for (let i = 2; used.has(name); i++) name = `${baseName(f.name)} (${i})${(f.name.match(/\.[^.]+$/) || [''])[0]}`; used.add(name);
+    const nb = enc.encode(name), crc = crc32(f.bytes), sz = f.bytes.length;
+    const lh = new Uint8Array(30 + nb.length), v = new DataView(lh.buffer);
+    v.setUint32(0, 0x04034b50, true); v.setUint16(4, 20, true); v.setUint16(6, 0x0800, true); v.setUint16(12, 0x21, true);
+    v.setUint32(14, crc, true); v.setUint32(18, sz, true); v.setUint32(22, sz, true); v.setUint16(26, nb.length, true); lh.set(nb, 30);
+    const ch = new Uint8Array(46 + nb.length), c = new DataView(ch.buffer);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+    c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nb.length, true); c.setUint32(42, offset, true); ch.set(nb, 46);
+    parts.push(lh, f.bytes); central.push(ch); offset += lh.length + sz;
+  }
+  const cd = concatBytes(...central), end = new Uint8Array(22), e = new DataView(end.buffer);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cd.length, true); e.setUint32(16, offset, true);
+  return concatBytes(...parts, cd, end);
+}
+
+/* ---------------- text helpers for PDF drawing ---------------- */
+function makeSanitizer(font) {
+  const cache = new Map();
+  return s => Array.from(String(s).replace(/\t/g, '    ')).map(ch => {
+    if (!cache.has(ch)) { try { font.encodeText(ch); cache.set(ch, ch); } catch { cache.set(ch, '?'); } }
+    return cache.get(ch);
+  }).join('');
+}
+function wrapText(text, font, size, maxW) {
+  const lines = []; let cur = '';
+  for (const word of text.split(' ')) {
+    const tryL = cur ? cur + ' ' + word : word;
+    if (font.widthOfTextAtSize(tryL, size) <= maxW) { cur = tryL; continue; }
+    if (cur) lines.push(cur);
+    cur = word;
+    while (font.widthOfTextAtSize(cur, size) > maxW && cur.length > 1) { let i = cur.length - 1; while (i > 1 && font.widthOfTextAtSize(cur.slice(0, i), size) > maxW) i--; lines.push(cur.slice(0, i)); cur = cur.slice(i); }
+  }
+  lines.push(cur); return lines;
+}
+function renderTemplate(tpl, vars) {
+  const all = { date: new Date().toISOString().slice(0, 10), time: new Date().toTimeString().slice(0, 5), ...vars };
+  return String(tpl ?? '').replace(/\{([\w.]+)\}/g, (m, path) => {
+    if (path === 'uuid') return crypto.randomUUID ? crypto.randomUUID() : uid();
+    let v = all; for (const k of path.split('.')) { if (v == null) break; v = isBin(v) && k === 'size' ? v.bytes.length : v[k]; }
+    return v === undefined ? m : asText(v);
+  });
+}
+function getPath(obj, path) { let v = obj; for (const k of String(path || '').split(/[.[\]]+/).filter(Boolean)) { if (v == null) return undefined; v = v[k]; } return v; }
+function randomFrom(chars, n) { const r = crypto.getRandomValues(new Uint32Array(n)); let s = ''; for (let i = 0; i < n; i++) s += chars[r[i] % chars.length]; return s; }
+
+/* =====================================================================
+   CORE NODE REGISTRY
+   def: { type, cat, name, icon, desc, inputs:[{key,label,type,optional}], outputs:[...],
+          params:[{key,label,type:'text|textarea|number|select|checkbox|password|color',default,options,help}],
+          run(inputs, params, ctx) => outputs }
+   Every param automatically gets an optional input port "$key" so it can be
+   driven by another node (e.g. Password Generator -> Lock PDF password).
+   ===================================================================== */
+const P = (key, label, type = 'text', def = '', extra = {}) => ({ key, label, type, default: def, ...extra });
+const CORE = [
+  /* ---- Workflow I/O ---- */
+  { type: 'io.input', cat: 'Workflow I/O', name: 'Workflow Input', icon: '⤵️', hidden: true, noParamPorts: true,
+    desc: 'Defines an input of this workflow. Shown as a field when running, and as an input port when this workflow is used as a node.',
+    inputs: [], outputs: p => [{ key: 'value', label: p.name || 'value', type: p.valueType || 'pdf' }],
+    params: [P('name', 'Name (key)', 'text', 'input'), P('label', 'Label', 'text', ''), P('valueType', 'Type', 'select', 'pdf', { options: ['pdf', 'pdf[]', 'image', 'image[]', 'file', 'file[]', 'text', 'number', 'boolean', 'json'] }), P('default', 'Default (text/number/boolean)', 'text', ''), P('help', 'Help text', 'text', '')],
+    run: async (inp, p, ctx) => {
+      let v = ctx.extInputs?.[p.name];
+      const t = p.valueType;
+      if (Array.isArray(v) && !isList(t)) v = v[0];
+      if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) {
+        if (['text'].includes(t)) v = p.default ?? '';
+        else if (t === 'number' && p.default !== '') v = Number(p.default);
+        else if (t === 'boolean') v = p.default === 'true';
+        else if (t === 'json' && p.default) v = JSON.parse(p.default);
+        else throw new Error(`Workflow input "${p.label || p.name}" (${t}) was not provided`);
+      }
+      if (isList(t) && !Array.isArray(v)) v = [v];
+      if (t === 'number') v = Number(v);
+      return { value: v };
+    } },
+  { type: 'io.output', cat: 'Workflow I/O', name: 'Workflow Output', icon: '⤴️', hidden: true, noParamPorts: true,
+    desc: 'Defines an output of this workflow. Results appear in the run panel and as output ports when used as a node.',
+    inputs: [{ key: 'value', label: 'value', type: 'any' }], outputs: [],
+    params: [P('name', 'Name (key)', 'text', 'result'), P('label', 'Label', 'text', '')],
+    run: async inp => ({ value: inp.value }) },
+
+  /* ---- PDF ---- */
+  { type: 'pdf.merge', cat: 'PDF', name: 'Merge PDFs', icon: '🧷', desc: 'Combine PDFs into one. Order = list order (in workflows: top-to-bottom position of connected nodes).',
+    inputs: [{ key: 'pdfs', label: 'PDFs', type: 'pdf[]' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('filename', 'Output file name', 'text', 'merged.pdf')],
+    run: async (i, p) => {
+      if (!i.pdfs?.length) throw new Error('No PDFs to merge');
+      const out = await PDFDocument.create();
+      for (const v of i.pdfs) { const src = await loadPdf(v); (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg)); }
+      return { pdf: await savePdf(out, p.filename || 'merged.pdf') };
+    } },
+  { type: 'pdf.split', cat: 'PDF', name: 'Split PDF', icon: '✂️', desc: 'Split into several PDFs: every page, every N pages, or custom ranges like "1-3; 4-6; 7-".',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdfs', label: 'PDFs', type: 'pdf[]' }],
+    params: [P('mode', 'Mode', 'select', 'Every page', { options: ['Every page', 'Every N pages', 'Custom ranges'] }), P('n', 'N (pages per file)', 'number', 2), P('ranges', 'Ranges (separate files with ;)', 'text', '1-2; 3-')],
+    run: async (i, p) => {
+      const src = await loadPdf(i.pdf), total = src.getPageCount(), groups = [];
+      if (p.mode === 'Every N pages') { const n = Math.max(1, +p.n || 1); for (let s = 0; s < total; s += n) groups.push([...Array(Math.min(n, total - s)).keys()].map(k => k + s)); }
+      else if (p.mode === 'Custom ranges') String(p.ranges).split(';').map(s => s.trim()).filter(Boolean).forEach(r => groups.push(parseRanges(r, total)));
+      else for (let k = 0; k < total; k++) groups.push([k]);
+      const res = [];
+      for (const [gi, g] of groups.entries()) { const d = await PDFDocument.create(); (await d.copyPages(src, g)).forEach(pg => d.addPage(pg)); res.push(await savePdf(d, `${baseName(i.pdf.name)}-part${String(gi + 1).padStart(2, '0')}.pdf`)); }
+      return { pdfs: res };
+    } },
+  { type: 'pdf.extract', cat: 'PDF', name: 'Extract Pages', icon: '📑', desc: 'Keep only the listed pages, in that order. e.g. "1-3, 5, 8-last".',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('pages', 'Pages', 'text', '1')],
+    run: async (i, p) => { const src = await loadPdf(i.pdf), idx = parseRanges(p.pages, src.getPageCount(), { allowEmptyAll: false }); if (!idx.length) throw new Error('No pages selected'); const d = await PDFDocument.create(); (await d.copyPages(src, idx)).forEach(pg => d.addPage(pg)); return { pdf: await savePdf(d, `${baseName(i.pdf.name)}-extract.pdf`) }; } },
+  { type: 'pdf.remove', cat: 'PDF', name: 'Remove Pages', icon: '🗑️', desc: 'Delete the listed pages, e.g. "2, 4-6, last".',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('pages', 'Pages to remove', 'text', '1')],
+    run: async (i, p) => {
+      const doc = await loadPdf(i.pdf), idx = [...new Set(parseRanges(p.pages, doc.getPageCount(), { allowEmptyAll: false }))].sort((a, b) => b - a);
+      if (idx.length >= doc.getPageCount()) throw new Error('Cannot remove every page');
+      idx.forEach(k => doc.removePage(k)); return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-trimmed.pdf`) };
+    } },
+  { type: 'pdf.rotate', cat: 'PDF', name: 'Rotate Pages', icon: '🔄', desc: 'Rotate all or selected pages.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('angle', 'Angle', 'select', '90', { options: ['90', '180', '270'] }), P('pages', 'Pages (blank = all)', 'text', '')],
+    run: async (i, p) => { const doc = await loadPdf(i.pdf), pages = doc.getPages(); for (const k of parseRanges(p.pages, pages.length)) pages[k].setRotation(degrees((pages[k].getRotation().angle + +p.angle) % 360)); return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-rotated.pdf`) }; } },
+  { type: 'pdf.reorder', cat: 'PDF', name: 'Reorder Pages', icon: '🔀', desc: 'New page order, e.g. "3,1,2,4-last". Unlisted pages are dropped. Or tick Reverse.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outpu: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('order', 'New order', 'text', ''), P('reverse', 'Reverse all pages', 'checkbox', false)],
+    run: async (i, p) => { const src = await loadPdf(i.pdf), n = src.getPageCount(); let idx = parseRanges(p.order, n); if (p.reverse) idx = idx.reverse(); const d = await PDFDocument.create(); (await d.copyPages(src, idx)).forEach(pg => d.addPage(pg)); return { pdf: await savePdf(d, `${baseName(i.pdf.name)}-reordered.pdf`) }; } },
+  { type: 'pdf.insertBlank', cat: 'PDF', name: 'Insert Blank Pages', icon: '📄', desc: 'Insert blank pages after a page number (0 = at the start, "last" = at the end).',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('after', 'After page', 'text', 'last'), P('count', 'How many', 'number', 1)],
+    run: async (i, p) => {
+      const doc = await loadPdf(i.pdf), n = doc.getPageCount(); const a = String(p.after).trim().toLowerCase();
+      const pos = a ===last' || a === 'end' ? n : Math.max(0, Math.min(n, parseInt(a, 10) || 0));
+      const ref = doc.getPage(Math.max(0, Math.min(n - 1, pos - 1))).getSize();
+      for (let k = 0; k < Math.max(1, +p.count || 1); k++) doc.insertPage(pos, [ref.width, ref.height]);
+      return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-blank.pdf`) };
+    } },
+  { type: 'pdf.watermark', cat: 'PDF', name: 'Text Watermark', icon: '💧', desc: 'Stamp diagonal text across pages.',
+    inputs: [{ key: 'pdf', label: 'PDF', typ 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('text', 'Text', 'text', 'CONFIDENTIAL'), P('size', 'Font size', 'number', 60), P('opacity', 'Opacity (0-1)', 'number', 0.18), P('color', 'Color', 'color', '#e5484d'), P('angle', 'Angle', 'number', 45), P('pages', 'Pages (blank = all)', 'text', '')],
+    run: async (i, p) => {
+      const doc = await loadPdf(i.pdf), font = await doc.embedFont(StandardFonts.HelveticaBold), clean = makeSanitizer(font);
+      const text = clean(renderTemplate(p.text, { name: baseName(i.pdf.name) })), size = +p.size || 60, th = (+p.angle || 0) * Math.PI / 180, pages = doc.getPages();
+      for (const k of parseRanges(p.pages, pages.length)) {
+        const pg = pages[k], { width, height } = pg.getSize(), tw = font.widthOfTextAtSize(text, size);
+        pg.drawText(text, { x: width / 2 - (tw / 2) * Math.cos(th) + (size / 3) * Math.sin(th), y: height / 2 - (tw / 2) * Math.sin(th) - (size / 3) * Math.cos(th), size, font, color: hexToRgb(p.color), opacity: Math.max(0, Math.min(1, +p.opacity)), rotate: degrees(+p.angle || 0) });
+      }
+      return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-watermarked.pdf`) };
+    } },
+  { type: 'pdf.stamp', cat: 'PDF', name: 'Page Numbers / Header-Footer', icon: '🔢', desc: 'Stamp text on each page. Tokens: {n} page, {total}, {name}, {date}.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('format', 'Text format', 'text', 'Page {n} of otal}'), P('position', 'Position', 'select', 'bottom-center', { options: ['bottom-center', 'bottom-right', 'bottom-left', 'top-center', 'top-right', 'top-left'] }), P('size', 'Font size', 'number', 10), P('color', 'Color', 'color', '#444444'), P('start', 'Start number', 'number', 1), P('skipFirst', 'Skip first page', 'checkbox', false)],
+    run: async (i, p) => {
+      const doc = await loadPdf(i.pdf), font = await doc.embedFont(StandardFonts.Helvetica), clean = makeSanitizer(font), pages = doc.getPages(), size = +p.size || 10;
+      const total = pages.length - (p.skipFirst ? 1 : 0);
+      pages.forEach((pg, k) => {
+        if (p.skipFirst && k === 0) return;
+        const n = (+p.start || 1) + k - (p.skipFirst ? 1 : 0);
+        const t = clean(renderTemplate(p.format, { n, total, name: baseName(i.pdf.name) })), { width, height } = pg.getSize(), tw = font.widthOfTextAtSize(t, size);
+        const [v, hz] = p.position.split('-'), m = 28;
+        pg.drawText(t, { x: hz === 'left' ? m : hz === 'right' ? width - tw - m : (width - tw) / 2, y: v === 'top' ? height - m - size : m - 6, size, font, color: hexToRgb(p.color) });
+      });
+      return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-numbered.pdf`) };
+    } },
+  { type: 'pdf.lock', cat: 'PDF', name: 'Lock PDF (Password)', icon: '🔒', desc: 'Encrypt with a password (RC4 128-bit, opens in all readers). Blank owner password = random.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    para: [P('userPassword', 'Open password', 'password', ''), P('ownerPassword', 'Owner password (optional)', 'password', ''), P('print', 'Allow printing', 'checkbox', true), P('copy', 'Allow copying text', 'checkbox', false), P('modify', 'Allow editing', 'checkbox', false)],
+    run: async (i, p) => {
+      needPdf(i.pdf, 'PDF'); const userPw = asText(p.userPassword), ownerPw = asText(p.ownerPassword) || randomFrom('ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', 24);
+      if (!userPw) throw new Error('Open password is required (connect a Password Generator or type one)');
+      const out = await encryptPdf(i.pdf.bytes, { userPw, ownerPw, print: p.print, copy: p.copy, modify: p.modify });
+      return { pdf: mkPdf(`${baseName(i.pdf.name)}-locked.pdf`, out) };
+    } },
+  { type: 'pdf.unlock', cat: 'PDF', name: 'Unlock PDF', icon: '🔓', desc: 'Remove password protection (you need the password). Supports RC4 & AES-128.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', lab: 'PDF', type: 'pdf' }],
+    params: [P('password', 'Password', 'password', '')],
+    run: async (i, p) => { needPdf(i.pdf); return { pdf: mkPdf(`${baseName(i.pdf.name).replace(/-locked$/, '')}-unlocked.pdf`, await decryptPdf(i.pdf.bytes, asText(p.password))) }; } },
+  { type: 'pdf.metadata', cat: 'PDF', name: 'Set Metadata', icon: '🏷️', desc: 'Set title, author, subject, keywords. Blank fields are left unchanged.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label:DF', type: 'pdf' }],
+    params: [P('title', 'Title'), P('author', 'Author'), P('subject', 'Subject'), P('keywords', 'Keywords (comma separated)')],
+    run: async (i, p) => {
+      const doc = await loadPdf(i.pdf);
+      if (p.title) doc.setTitle(asText(p.title)); if (p.author) doc.setAuthor(asText(p.author)); if (p.subject) doc.setSubject(asText(p.subject));
+      if (p.keywords) doc.setKeywords(asText(p.keywords).split(',').map(s => s.trim()).filter(Boolean));
+      doc.setModificationDate(new Date()); doc.setProducer('PDF Flow');
+      return { pdf: await savePdf(doc, i.pdf.name) };
+    } },
+  { type: 'pdf.info', cat: 'PDF', name: 'PDF Info', icon: 'ℹ️', desc: 'Read page count, size, metadata and encryption status.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'info', label: 'Info', type: 'json' }, { key: 'pages', label: 'Pages', type: 'number' }],
+    params: [],
+    run: async i => {
+      needPdf(i.pdf); const doc = await PDFDocument.load(i.pdf.bytes, { ignoreEncryptiorue, updateMetadata: false });
+      const s = doc.getPageCount() ? doc.getPage(0).getSize() : { width: 0, height: 0 }; const safe = f => { try { return f() ?? ''; } catch { return ''; } };
+      const info = { name: i.pdf.name, bytes: i.pdf.bytes.length, size: fmtBytes(i.pdf.bytes.length), pages: doc.getPageCount(), encrypted: doc.isEncrypted,
+        title: doc.isEncrypted ? '' : safe(() => doc.getTitle()), author: doc.isEncrypted ? '' : safe(() => doc.getAuthor()), producer: doc.isEncrypted ? '' : safe(() => doc.getProducer()),
+        firstPage: `${Math.round(s.width)} x ${Math.round(s.height)} pt (${Math.round(s.width / 72 * 25.4)} x ${Math.round(s.height / 72 * 25.4)} mm)` };
+      return { info, pages: info.pages };
+    } },
+  { type: 'pdf.flatten', cat: 'PDF', name: 'Flatten Form', icon: '🧱', desc: 'Bake form field values into the page so they cannot be edited.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], params: [],
+    run: async => { const doc = await loadPdf(i.pdf); try { doc.getForm().flatten(); } catch (e) { console.warn(e); } return { pdf: await savePdf(doc, `${baseName(i.pdf.name)}-flat.pdf`) }; } },
+  { type: 'pdf.optimize', cat: 'PDF', name: 'Optimize (re-pack)', icon: '🗜️', desc: 'Re-save using compressed object streams and drop unused objects. Image recompression is not included.',
+    inputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }, { key: 'saved', label: 'Sav', type: 'text' }], params: [],
+    run: async i => { const doc = await loadPdf(i.pdf); const out = await doc.save({ useObjectStreams: true }); const best = out.length < i.pdf.bytes.length ? out : i.pdf.bytes; const pct = ((1 - best.length / i.pdf.bytes.length) * 100).toFixed(1); return { pdf: mkPdf(`${baseName(i.pdf.name)}-opt.pdf`, best), saved: `${fmtBytes(i.pdf.bytes.length)} → ${fmtBytes(best.length)} (${pct}% smaller)` }; } },
+  { type: 'pdf.fromImages', cat: 'PDF', name: 'Images → PDF', icon: 'ðsc: 'One page per image (JPG/PNG; other formats are converted).',
+    inputs: [{ key: 'images', label: 'Images', type: 'image[]' }], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('pageSize', 'Page size', 'select', 'Fit image', { options: ['Fit image', 'A4', 'A4 landscape', 'Letter'] }), P('margin', 'Margin (pt)', 'number', 20), P('filename', 'Output file name', 'text', 'images.pdf')],
+    run: async (i, p) => {
+      if (!i.images?.length) throw new Error('No images'); const doc = await PDFDocument.create(), m = Math.max(0, +p.margin || 0);
+      for (const im of i.images) {
+        if (!isBin(im)) throw new Error('Expected image files'); let b = im.bytes, emb;
+        const png = b[0] === 0x89 && b[1] === 0x50, jpg = b[0] === 0xff && b[1] === 0xd8;
+        if (!png && !jpg) { const bmp = await createImageBitmap(new Blob([b])); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); b = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer()); emb = await doc.embedPng(b); }
+        else emb = png ? await doc.embedPng(b) : await doc.embedJpg(b);
+        const [W, H] = p.pageSize === 'Fit image' ? [emb.width + 2 * m, emb.height + 2 * m] : PAGE_SIZES[p.pageSize];
+        const sc = Math.min((W - 2 * m) / emb.width, (H - 2 * m) / emb.height, p.pageSize === 'Fit image' ? 1 : Infinity);
+        const pg = doc.addPage([W, H]); pg.drawImage(emb, { x: (W - emb.width * sc) / 2, y: (H - emb.height * sc) / 2, width: emb.width * sc, height: emb.height * sc });
+      }
+      return { pdf: await savePdf(doc, p.filename || 'images.pdf') };
+    } },
+  { type: 'pdf.fromText', cat: 'PDF', name: 'Text → PDF', icon: '📝', desc: 'Create a PDF page(s) from text — cover pages, reports, notes.',
+    inputs: [], outputs: [{ key: 'pdf', label: 'PDF', type: 'pdf' }],
+    params: [P('title', 'Title', 'text', 'Untitled'), P('text', 'Body text', 'textarea', 'Hello from PDF Flow.'), P('fontSize', 'Font size', 'nu 12), P('pageSize', 'Page size', 'select', 'A4', { options: ['A4', 'A4 landscape', 'Letter', 'Legal'] }), P('filename', 'File name', 'text', 'document.pdf')],
+    run: async (i, p) => {
+      const doc = await PDFDocument.create(), font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const cl = makeSanitizer(font), [W, H] = PAGE_SIZES[p.pageSize] || PAGE_SIZES.A4, M = 56, maxW = W - 2 * M, fs = +p.fontSize || 12, lh = fs * 1.45;
+      let page = doc.addPage([W, H]), y = H - M;
+      const line = (t, f, s, gap) => { if (y - gap < M) { page = doc.addPage([W, H]); y = H - M; } page.drawText(t, { x: M, y: y - s, size: s, font: f, color: rgb(.1, .1, .12) }); y -= gap; };
+      const title = asText(p.title).trim();
+      if (title) { for (const l of wrapText(cl(title.replace(/\s+/g, ' ')), bold, fs * 1.9, maxW)) line(l, bold, fs * 1.9, fs * 2.5); y -= fs; }
+      for (const raw of asText(p.text).split(/\r?\n/)) { const para = cl(raw); if (!para.trim()) { y -= lh; continue; } for (const l of wrapText(para, font, fs, maxW)) line(l, font, fs, lh); }
+      doc.setTitle(title || 'Document'); doc.setProducer('PDF Flow');
+      let fn = asText(p.filename) || 'document.pdf'; if (!/\.pdf$/i.test(fn)) fn += '.pdf';
+      return { pdf: await savePdf(doc, fn) };
+    } },
+
+  /* ---- Generators ---- */
+  { type: 'gen.password', cat: 'Generators', name: 'Password Generator', icon: '🔑', desc: 'Cryptographically random password.',
+    inputs: [], outputs: [{ key: 'text label: 'Password', type: 'text' }],
+    params: [P('length', 'Length', 'number', 16), P('upper', 'A-Z', 'checkbox', true), P('lower', 'a-z', 'checkbox', true), P('digits', '0-9', 'checkbox', true), P('symbols', 'Symbols', 'checkbox', true)],
+    run: async (i, p) => { let c = (p.upper ? 'ABCDEFGHJKLMNPQRSTUVWXYZ' : '') + (p.lower ? 'abcdefghijkmnopqrstuvwxyz' : '') + (p.digits ? '23456789' : '') + (p.symbols ? '!@#$%^&*-_=+?' : ''); if (!c) c = 'abcdefghijkmnopqrstuvwxyz'; return { text: randomFrom(c, Math.max(4, Math.min(128, +p.length || 16))) }; } },
+  { type: 'gen.uuid', cat: 'Generators', name: 'UUID v4', icon: '🆔', desc: 'Random UUID.', inputs: [], outputs: [{ key: 'text', label: 'UUID', type: 'text' }], params: [],
+    run: async () => ({ text: crypto.randomUUID ? crypto.randomUUID() : uid() }) },
+  { type: 'gen.id', cat: 'Generators', name: 'Random ID', icon: '#️⃣', desc: 'Prefixed random ID, e.g. DOC-7K2M9QX4.',
+    inputs: [], outputs: [{ key: 'text', label: 'ID', type: 'text' }],
+    paramsprefix', 'Prefix', 'text', 'DOC-'), P('length', 'Length', 'number', 8), P('charset', 'Characters', 'select', 'A-Z 0-9', { options: ['A-Z 0-9', '0-9', 'hex', 'a-z'] })],
+    run: async (i, p) => { const sets = { 'A-Z 0-9': 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', '0-9': '0123456789', 'hex': '0123456789abcdef', 'a-z': 'abcdefghijklmnopqrstuvwxyz' }; return { text: asText(p.prefix) + randomFrom(sets[p.charset] || sets['A-Z 0-9'], Math.max(1, +p.length || 8)) }; } },
+  { type: 'gen.date', cat: 'Generators', name: 'Date / Time', icon: '📅', desc: 'Current date-time. Tokens: YYYY MM DD HH mm ss.',
+    inputs: [], outputs: [{ key: 'text', label: 'Date', type: 'text' }], params: [P('format', 'Format', 'text', 'YYYY-MM-DD HH:mm')],
+    run: async (i, p) => { const d = new Date(), z = n => String(n).padStart(2, '0'); return { text: String(p.format).replace(/YYYY|MM|DD|HH|mm|ss/g, t => ({ YYYY: d.getFullYear(), MM: z(d.getMonth() + 1), DD: z(d.getDate()), HH: z(d.getHours()), mm: z(d.getMinutes()), ss: z(d.getSeconds()) }[)) }; } },
+  { type: 'gen.number', cat: 'Generators', name: 'Random Number', icon: '🎲', desc: 'Random integer between min and max.',
+    inputs: [], outputs: [{ key: 'number', label: 'Number', type: 'number' }], params: [P('min', 'Min', 'number', 1), P('max', 'Max', 'number', 100)],
+    run: async (i, p) => { const a = Math.ceil(+p.min), b = Math.floor(+p.max); return { number: a + (crypto.getRandomValues(new Uint32Array(1))[0] % (b - a + 1)) }; } },
+
+  /* ---- Text & Data ---- */
+  { type: 'text.templat, cat: 'Text & Data', name: 'Text Template', icon: '🧩', desc: 'Build text from inputs: {a} {b} {c} {d}, nested {a.pages}, plus {date} {time} {uuid}.',
+    inputs: ['a', 'b', 'c', 'd'].map(k => ({ key: k, label: k, type: 'any', optional: true })), outputs: [{ key: 'text', label: 'Text', type: 'text' }],
+    params: [P('template', 'Template', 'textarea', 'Hello {a}')],
+    run: async (i, p) => ({ text: renderTemplate(p.template, i) }) },
+  { type: 'text.replace', cat: 'Text & Data', name: 'Find & Replace',con: '🔁', desc: 'Replace text (optionally regex).',
+    inputs: [{ key: 'text', label: 'Text', type: 'text' }], outputs: [{ key: 'text', label: 'Text', type: 'text' }],
+    params: [P('find', 'Find', 'text', ''), P('replace', 'Replace with', 'text', ''), P('regex', 'Regular expression', 'checkbox', false)],
+    run: async (i, p) => { const s = asText(i.text); if (!p.find) return { text: s }; return { text: p.regex ? s.replace(new RegExp(p.find, 'g'), p.replace) : s.split(p.find).join(p.replace) }; } },
+  type: 'text.case', cat: 'Text & Data', name: 'Change Case / Slugify', icon: '🔤', desc: 'UPPER, lower, Title or slug-case.',
+    inputs: [{ key: 'text', label: 'Text', type: 'text' }], outputs: [{ key: 'text', label: 'Text', type: 'text' }],
+    params: [P('mode', 'Mode', 'select', 'slug', { options: ['upper', 'lower', 'title', 'slug'] })],
+    run: async (i, p) => { const s = asText(i.text); return { text: p.mode === 'upper' ? s.toUpperCase() : p.mode === 'lower' ? s.toLowerCase() : p.mode === 'title' ? s.replace(/\w\S*/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase()) : s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-') }; } },
+  { type: 'data.hash', cat: 'Text & Data', name: 'Hash / Checksum', icon: '🧬', desc: 'SHA hash of a file or text — fingerprint documents.',
+    inputs: [{ key: 'data', label: 'File or text', type: 'any' }], outputs: [{ key: 'text', label: 'Hash', type: 'text' }],
+    params: [P('algorithm', 'Algorithm', 'select', 'SHA-256', { option'SHA-256', 'SHA-1', 'SHA-512'] })],
+    run: async (i, p) => { const b = isBin(i.data) ? i.data.bytes : new TextEncoder().encode(asText(i.data)); return { text: toHex(new Uint8Array(await crypto.subtle.digest(p.algorithm, b))) }; } },
+  { type: 'json.get', cat: 'Text & Data', name: 'JSON Get Field', icon: '🔎', desc: 'Read a field by path, e.g. "pages" or "items[0].name".',
+    inputs: [{ key: 'json', label: 'JSON', type: 'json' }], outputs: [{ key: 'value', label: 'Value', type: 'any' }], params: [P('pat, 'Path', 'text', 'pages')],
+    run: async (i, p) => ({ value: getPath(i.json, p.path) }) },
+  { type: 'json.build', cat: 'Text & Data', name: 'Build JSON', icon: '🧾', desc: 'Combine up to 4 inputs into an object using the key names.',
+    inputs: ['a', 'b', 'c', 'd'].map(k => ({ key: k, label: k, type: 'any', optional: true })), outputs: [{ key: 'json', label: 'JSON', type: 'json' }],
+    params: [P('keys', 'Keys for a,b,c,d', 'text', 'a,b,c,d')],
+    run: async (i, p) => { const ks = String(p.keys).spt(',').map(s => s.trim()), o = {}; ['a', 'b', 'c', 'd'].forEach((k, n) => { if (i[k] !== undefined) o[ks[n] || k] = isBin(i[k]) ? { name: i[k].name, bytes: i[k].bytes.length } : i[k]; }); return { json: o }; } },
+
+  /* ---- Files & Lists ---- */
+  { type: 'file.rename', cat: 'Files & Lists', name: 'Rename File', icon: '✏️', desc: 'Rename using {name} {date} {time} {a}. Extension kept automatically.',
+    inputs: [{ key: 'file', label: 'File', type: 'file' }, { key: 'a', label: 'a', type: 'any', optionalue }], outputs: [{ key: 'file', label: 'File', type: 'any' }],
+    params: [P('pattern', 'Pattern', 'text', '{name}-{date}')],
+    run: async (i, p) => { if (!isBin(i.file)) throw new Error('Expected a file'); const ext = (i.file.name.match(/\.[^.]+$/) || [''])[0]; let n = renderTemplate(p.pattern, { name: baseName(i.file.name), a: i.a }).replace(/[\\/:*?"<>|]+/g, '_'); if (ext && !n.toLowerCase().endsWith(ext.toLowerCase())) n += ext; return { file: { ...i.file, name: n } }; } },
+  { type: 'file.textFile', cat: 'Files & Lists', name: 'Text → .txt File', icon: '🗒️', desc: 'Turn text into a downloadable .txt file (e.g. to zip with outputs).',
+    inputs: [{ key: 'text', label: 'Text', type: 'text' }], outputs: [{ key: 'file', label: 'File', type: 'file' }], params: [P('filename', 'File name', 'text', 'notes.txt')],
+    run: async (i, p) => ({ file: mkFile(p.filename || 'notes.txt', 'text/plain', new TextEncoder().encode(asText(i.text))) }) },
+  { type: 'file.zip', cat: 'Files & Lists', name: 'Zip Files': '📦', desc: 'Bundle files (and text, saved as .txt) into one .zip.',
+    inputs: [{ key: 'files', label: 'Files', type: 'any[]' }], outputs: [{ key: 'zip', label: 'Zip', type: 'file' }], params: [P('filename', 'Zip name', 'text', 'bundle.zip')],
+    run: async (i, p) => { const fs = (i.files || []).map((v, n) => isBin(v) ? v : mkFile(`item-${n + 1}.txt`, 'text/plain', new TextEncoder().encode(asText(v)))); if (!fs.length) throw new Error('Nothing to zip'); let fn = p.filename || 'bundle.zip'; if (!/\.zi/i.test(fn)) fn += '.zip'; return { zip: mkFile(fn, 'application/zip', makeZip(fs)) }; } },
+  { type: 'list.pick', cat: 'Files & Lists', name: 'Pick From List', icon: '👉', desc: 'Pick one item by position (1 = first, -1 = last).',
+    inputs: [{ key: 'items', label: 'List', type: 'any[]' }], outputs: [{ key: 'item', label: 'Item', type: 'any' }], params: [P('index', 'Position', 'number', 1)],
+    run: async (i, p) => { const a = i.items || [], n = +p.index || 1, v = a[n < 0 ? a.length + n : n - 1]; if (v== undefined) throw new Error(`No item at position ${n} (list has ${a.length})`); return { item: v }; } },
+  { type: 'list.count', cat: 'Files & Lists', name: 'Count Items', icon: '🧮', desc: 'Number of items in a list.',
+    inputs: [{ key: 'items', label: 'List', type: 'any[]' }], outputs: [{ key: 'count', label: 'Count', type: 'number' }], params: [],
+    run: async i => ({ count: (i.items || []).length }) },
+
+  /* ---- Constants ---- */
+  { type: 'const.text', cat: 'Constants', name: 'Text', icon: 'ðidden: true, desc: 'A fixed text value.', inputs: [], outputs: [{ key: 'text', label: 'Text', type: 'text' }], params: [P('value', 'Value', 'textarea', '')], noParamPorts: true, run: async (i, p) => ({ text: p.value }) },
+  { type: 'const.number', cat: 'Constants', name: 'Number', icon: '🔟', hidden: true, desc: 'A fixed number.', inputs: [], outputs: [{ key: 'number', label: 'Number', type: 'number' }], params: [P('value', 'Value', 'number', 0)], noParamPorts: true, run: async (i, p) => ({ number: +p.vue }) },
+];
+const CORE_MAP = Object.fromEntries(CORE.map(d => [d.type, d]));
+const CATS = ['Workflow I/O', 'PDF', 'Generators', 'Text & Data', 'Files & Lists', 'Constants', 'Built-in workflows', 'My workflows'];
+
+/* =====================================================================
+   BUILT-IN WORKFLOWS  (graphs made only of core nodes / other workflows)
+   edge syntax: "fromNode.port>toNode.port"   ($param = param port)
+   ===================================================================== */
+function BW(id, name, icon, desc, nodes, edges) {
+  return { id, name, icon, desc, builtin: true, version: 1,
+    nodes: nodes.map(([nid, type, x, y, params]) => ({ id: nid, type, x, y, params: params || {} })),
+    edges: edges.map((s, n) => { const [a, b] = s.split('>'), ia = a.indexOf('.'), ib = b.indexOf('.'); return { id: 'e' + n, from: a.slice(0, ia), fromPort: a.slice(ia + 1), to: b.slice(0, ib), toPort: b.slice(ib + 1) }; }) };
+}
+const BUILTIN = [
+  BW('bw-secure', 'Secure & Share', '🛡️', 'Watermark a  lock it with a generated password, and return both.',
+    [['in', 'io.input', 40, 80, { name: 'pdf', label: 'PDF to secure', valueType: 'pdf' }],
+     ['wm', 'pdf.watermark', 340, 40, { text: 'CONFIDENTIAL' }],
+     ['pw', 'gen.password', 340, 470, { length: 14, symbols: false }],
+     ['lock', 'pdf.lock', 660, 60, {}],
+     ['o1', 'io.output', 980, 80, { name: 'securedPdf', label: 'Secured PDF' }],
+     ['o2', 'io.output', 980, 420, { name: 'password', label: 'Password' }]],
+    ['in.value>wm.pdf', 'wm.pdf>lock.pdf', 'pw.text>lock.$userPassword', 'lock.pdf>o1.value', 'pw.text>o2.value']),
+  BW('bw-merge-number', 'Merge & Number', '📚', 'Merge several PDFs, add page numbers and set the document title.',
+    [['in', 'io.input', 40, 60, { name: 'pdfs', label: 'PDFs (in order)', valueType: 'pdf[]' }],
+     ['t', 'io.input', 40, 300, { name: 'title', label: 'Document title', valueType: 'text', default: 'Merged document' }],
+     ['m', 'pdf.merge', 340, 40, {}],
+     ['s', 'pdf.stamp', 640, 40, { format: 'Page } of {total}' }],
+     ['md', 'pdf.metadata', 960, 120, {}],
+     ['o', 'io.output', 1260, 120, { name: 'pdf', label: 'Merged PDF' }]],
+    ['in.value>m.pdfs', 'm.pdf>s.pdf', 's.pdf>md.pdf', 't.value>md.$title', 'md.pdf>o.value']),
+  BW('bw-split-zip', 'Split to ZIP', '🗂️', 'Split a PDF into single pages and download them as one ZIP.',
+    [['in', 'io.input', 40, 80, { name: 'pdf', label: 'PDF', valueType: 'pdf' }],
+     ['sp', 'pdf.split', 340, 60, { mode: 'Every page' }],
+     ['z', 'file.zip', 660, , { filename: 'pages.zip' }],
+     ['c', 'list.count', 660, 260, {}],
+     ['o', 'io.output', 960, 80, { name: 'zip', label: 'ZIP of pages' }],
+     ['o2', 'io.output', 960, 260, { name: 'count', label: 'Page files' }]],
+    ['in.value>sp.pdf', 'sp.pdfs>z.files', 'sp.pdfs>c.items', 'z.zip>o.value', 'c.count>o2.value']),
+  BW('bw-cover', 'Add Cover Page', '📘', 'Generate a cover page from a title/author and put it in front of a PDF.',
+    [['t', 'io.input', 40, 40, { name: 'title', label: 'Title', valueTyp 'text', default: 'Report' }],
+     ['a', 'io.input', 40, 230, { name: 'author', label: 'Author', valueType: 'text', default: 'PDF Flow' }],
+     ['tpl', 'text.template', 340, 40, { template: 'Prepared by: {a}\nDate: {date}\nReference: {b}' }],
+     ['id', 'gen.id', 40, 420, { prefix: 'REF-' }],
+     ['cv', 'pdf.fromText', 660, 20, { filename: 'cover.pdf', fontSize: 14 }],
+     ['in', 'io.input', 660, 560, { name: 'pdf', label: 'Document PDF', valueType: 'pdf' }],
+     ['m', 'pdf.merge', 980, 200, { filename: 'with-cover.pdf' }],
+     ['o', 'io.output', 1280, 200, { name: 'result', label: 'PDF with cover' }]],
+    ['t.value>cv.$title', 'a.value>tpl.a', 'id.text>tpl.b', 'tpl.text>cv.$text', 'cv.pdf>m.pdfs', 'in.value>m.pdfs', 'm.pdf>o.value']),
+  BW('bw-report', 'PDF Fingerprint Report', '🧾', 'Create an audit report (pages, size, SHA-256, ID) as a PDF and as text.',
+    [['in', 'io.input', 40, 120, { name: 'pdf', label: 'PDF', valueType: 'pdf' }],
+     ['info', 'pdf.info', 340, 20, {}],
+     ['hs', 'data.hah', 340, 220, {}],
+     ['id', 'gen.id', 340, 400, { prefix: 'AUD-' }],
+     ['tpl', 'text.template', 660, 120, { template: 'Audit ID: {c}\nFile: {a.name}\nPages: {a.pages}\nSize: {a.size}\nFirst page: {a.firstPage}\nEncrypted: {a.encrypted}\nSHA-256: {b}\nGenerated: {date} {time}' }],
+     ['pdf', 'pdf.fromText', 980, 40, { title: 'PDF Fingerprint Report', filename: 'report.pdf', fontSize: 11 }],
+     ['o1', 'io.output', 1300, 60, { name: 'report', label: 'Report PDF' }],
+     ['o2', 'io.output', 1300, 300, { name: 'summary', label: 'Summary text' }]],
+    ['in.value>info.pdf', 'in.value>hs.data', 'info.info>tpl.a', 'hs.text>tpl.b', 'id.text>tpl.c', 'tpl.text>pdf.$text', 'pdf.pdf>o1.value', 'tpl.text>o2.value']),
+  BW('bw-images', 'Photos → Numbered PDF', '📷', 'Turn images into an A4 PDF with page numbers.',
+    [['in', 'io.input', 40, 80, { name: 'images', label: 'Images', valueType: 'image[]' }],
+     ['ip', 'pdf.fromImages', 340, 60, { pageSize: 'A4', margin: 30 }],
+     ['s', 'pdf.stamp', 660, 60, {mat: '{n} / {total}', position: 'bottom-right' }],
+     ['o', 'io.output', 980, 80, { name: 'pdf', label: 'PDF' }]],
+    ['in.value>ip.images', 'ip.pdf>s.pdf', 's.pdf>o.value']),
+  BW('bw-cover-secure', 'Cover + Secure (nested)', '🧬', 'Composite workflow: uses "Add Cover Page" and "Secure & Share" workflows as nodes.',
+    [['in', 'io.input', 40, 60, { name: 'pdf', label: 'Document PDF', valueType: 'pdf' }],
+     ['t', 'io.input', 40, 260, { name: 'title', label: 'Cover title', valueType: 'text', default'Confidential Report' }],
+     ['cv', 'wf:bw-cover', 360, 60, {}],
+     ['sec', 'wf:bw-secure', 700, 60, {}],
+     ['o1', 'io.output', 1020, 40, { name: 'securedPdf', label: 'Secured PDF' }],
+     ['o2', 'io.output', 1020, 240, { name: 'password', label: 'Password' }]],
+    ['in.value>cv.pdf', 't.value>cv.title', 'cv.result>sec.pdf', 'sec.securedPdf>o1.value', 'sec.password>o2.value']),
+];
+
+/* ---------------- workflow store ---------------- */
+const WF = {}; // id -> workflow (builtin + custom)
+BUILTIN.forEach(w => WF[w.id] = w);
+const customWfs = () => Object.values(WF).filter(w => !w.builtin).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+
+/* ---------------- definitions: core + workflow-as-node ---------------- */
+function wfOutputType(wf, outNode, depth = 0) {
+  const e = wf.edges.find(e => e.to === outNode.id && e.toPort === 'value'); if (!e || depth > 6) return 'any';
+  const src = wf.nodes.find(n => n.id === e.from); const d = src && getDef(src.type, depth + 1); if (!d) return 'any';
+  return (portsOf(src, d, depth + 1).outputs.find(p => p.key === e.fromPort) || {}).type || 'any';
+}
+function wfDef(wf, depth = 0) {
+  const ioIn = wf.nodes.filter(n => n.type === 'io.input').sort((a, b) => a.y - b.y), ioOut = wf.nodes.filter(n => n.type === 'io.output').sort((a, b) => a.y - b.y);
+  const prm = n => ({ ...defaults(CORE_MAP[n.type]), ...n.params });
+  return {
+    type: 'wf:' + wf.id, cat: wf.builtin ? 'Built-in workflows' : 'My workflows', name: wf.name, icon: wf.icon || '🧩', desc: wf.desc || '', iorkflow: true, wfId: wf.id, version: wf.version,
+    inputs: ioIn.map(n => { const p = prm(n); return { key: p.name, label: p.label || p.name, type: p.valueType, optional: ['text', 'number', 'boolean'].includes(p.valueType) && p.default !== '' || p.valueType === 'text', help: p.help, default: p.default }; }),
+    outputs: ioOut.map(n => { const p = prm(n); return { key: p.name, label: p.label || p.name, type: depth > 5 ? 'any' : wfOutputType(wf, n, depth) }; }),
+    params: [],
+    run: async (inputs, params, ctx = {}) => {
+      const stack = ctx.stack || []; if (stack.includes(wf.id)) throw new Error(`Recursive workflow "${wf.name}"`);
+      const latest = WF[wf.id] || wf; const r = await executeGraph(latest, inputs, { stack: [...stack, wf.id] }); return r.outputs;
+    }
+  };
+}
+function getDef(type, depth = 0) {
+  if (CORE_MAP[type]) return CORE_MAP[type];
+  if (type?.startsWith('wf:')) { const w = WF[type.slice(3)]; return w ? wfDef(w, depth) : null; }
+  return null;
+}
+const defaults = d => Object.fromEntries((d?.params || []).map(p => [p.key, p.default]));
+function paramPortType(p) { return p.type === 'number' ? 'number' : p.type === 'checkbox' ? 'boolean' : 'text'; }
+function portsOf(node, def = getDef(node.type), depth = 0) {
+  if (!def) return { inputs: [], outputs: [] };
+  const params = { ...defaults(def), ...node.params };
+  const ins = typeof def.inputs === 'function' ? def.inputs(params) : def.inputs;
+  const outs = typeof def.outputs === 'function' ? def.outputs(params) : def.outputs;
+  const pp = def.noParamPorts ? [] : def.params.map(p => ({ key: '$' + p.key, label: p.label, type: paramPortType(p), optional: true, isParam: true }));
+  return { inputs: [...ins, ...pp], outputs: outs };
+}
+
+/* ---------------- executor ---------------- */
+function coerce(v, type) {
+  if (type === 'number') return Number(Array.isArray(v) ? v[0] : v);
+  if (type === 'boolean') return v === true || v === 'true' || v === 1;
+  return asText(v);
+}
+async function executeGraph(wf, extInputs = {}, opts = {}) {
+  const { onStatus = () => { }, stack = [] } = opts;
+  const nodes = wf.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const edges = wf.edges.filter(e => byId[e.from] && byId[e.to]);
+  const indeg = Object.fromEntries(nodes.map(n => [n.id, 0])), adj = {};
+  edges.forEach(e => { indeg[e.to]++; (adj[e.from] ||= []).push(e.to); });
+  const queue = nodes.filter(n => !indeg[n.id]).sort((a, b) => a.x - b.x || a.y - b.y).map(n => n.id), order = [];
+  while (queue.length) { const id = queue.shift(); order.push(id); for (const t of adj[id] || []) if (--indeg[t] === 0) queue.push(t); }
+  if (order.length !== nodes.length) throw new Error('Workflow contains a cycle');
+  const results = {}, outputs = {};
+  for (const id of order) {
+    const node = byId[id], def = getDef(node.type);
+    if (!def) { onStatus(id, 'error', { error: 'Unknown node type ' + node.type }); throw new Error(`Unknown node "${node.type}" (missing workflow?)`); }
+    const ports = portsOf(node, def), inputs = {}, params = { ...defaults(def), ...node.params };
+    for (const port of ports.inputs) {
+      const es = edges.filter(e => e.to === id && e.toPort === port.key).sort((a, b) => byId[a.from].y - byId[b.from].y);
+      const vals = es.map(e => results[e.from]?.[e.fromPort]);
+      let v;
+      if (isList(port.type)) { v = vals.flatMap(x => Array.isArray(x) ? x : x === undefined ? [] : [x]); if (!es.length) v = undefined; }
+      else v = vals[0];
+      if (port.isParam) { if (es.length) params[port.key.slice(1)] = coerce(v, port.type); continue; }
+      if (v === undefined && !port.optional) { const msg = `Input "${port.label}" is not connected`; onStatus(id, 'error', { error: msg }); throw new Error(`${def.name}: ${msg}`); }
+      inputs[port.key] = v;
+    }
+    onStatus(id, 'running'); const t0 = performance.now();
+    try {
+      const out = await def.run(inputs, params, { extInputs, stack, nodeId: id }) || {};
+      results[id] = out; onStatus(id, 'done', { out, ms: Math.round(performance.now() - t0) });
+      if (node.type === 'io.output') outputs[params.name] = out.value;
+    } catch (e) {
+      console.error(e); onStatus(id, 'error', { error: e.message || String(e) });
+      const err = new Error(`${def.name}: ${e.message || e}`); err.nodeId = id; throw err;
+    }
+    await sleep(0);
+  }
+  return { outputs, results };
+}
+function dependsOn(wfId, targetId, seen = new Set()) {
+  if (wfId === targetId) return true; if (seen.has(wfId)) return false; seen.add(wfId);
+  const w = WF[wfId]; if (!w) return false;
+  return w.nodes.some(n => n.type.startsWith('wf:') && dependsOn(n.type.slice(3), targetId, seen));
+}
+
+/* ---------------- library + history ---------------- */
+async function saveOutputsToLibrary(outputs, source) {
+  if (!LS.get('autosave', true)) return 0;
+  const items = []; const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (isBin(v)) items.push(v); };
+  Object.values(outputs || {}).forEach(walk);
+  for (const v of items) await DB.put('files', { id: uid(), name: v.name, kind: v.kind, mime: v.mime, size: v.bytes.length, bytes: v.bytes, created: Date.now(), source });
+  return items.length;
+}
+async function logRun(entry) { await DB.put('runs', { id: uid(), at: Date.now(), ...entry }); }
+
+/* =====================================================================
+   GENERIC RUNNER (used by Tools, workflow run modal, and editor drawer)
+   ===================================================================== */
+async function buildRunner(el, { key, inputs, params = [], exec, title, onResult }) {
+  const lib = await DB.all('files');
+  const saved = LS.get('params.' + key, {});
+  const st = { inputs: {}, params: { ...Object.fromEntries(params.map(p => [p.key, p.default])), ...saved } };
+  el.innerHTML = '';
+  const form = h('<div class="form"></div>'); el.append(form);
+  const bin = t => ['pdf', 'image', 'file'].includes(baseOf(t));
+  const accept = t => ({ pdf: '.pdf,application/pdf', image: 'image/*' })[baseOf(t)] || '';
+  const libOk = (t, f) => baseOf(t) === 'file' || f.kind === baseOf(t);
+
+  for (const inp of inputs) {
+    const f = h(`<div class="field"><label class="l">${esc(inp.label)} <span class="tag"><i style="background:${typeColor(inp.type)}"></i>${esc(inp.type)}</span>${inp.optional ? '<span class="muted small">optional</span>' : ''}</label></div>`);
+    if (bin(inp.type)) {
+      const list = isList(inp.type); st.inputs[inp.key] = list ? [] : null;
+      const drop = h(`<div class="drop"><div class="row wrap"><input type="file" ${list ? 'multiple' : ''} accept="${accept(inp.type)}" style="flex:1;min-width:160px">
+        <select style="width:190px"><option value="">+ from Files library…</option>${lib.filter(x => libOk(inp.type, x)).sort((a, b) => b.created - a.created).map(x => `<option value="${x.id}">${esc(x.name)} (${fmtBytes(x.size)})</option>`).join('')}</select></div><div class="chips"></div></div>`);
+      const chips = $('.chips', drop);
+      const render = () => {
+        const arr = list ? st.inputs[inp.key] : (st.inputs[inp.key] ? [st.inputs[inp.key]] : []);
+        chips.innerHTML = ''; arr.forEach((v, n) => {
+        const c = h(`<div class="chip"><span>${esc(v.name)} <span class="muted">· ${fmtBytes(v.bytes.length)}</span></span>${list ? '<button class="sm" data-a="up">↑</button><button class="sm" data-a="dn">↓</button>' : ''}<button class="sm" data-a="rm">×</button></div>`);
+          c.onclick = e => { const a = e.target.dataset.a; if (!a) return; if (!list) st.inputs[inp.key] = null; else { const L = st.inputs[inp.key]; if (a === 'rm') L.splice(n, 1); if (a === 'up' && n > 0) [L[n - 1], L[n]] = [L[n], L[n - f (a === 'dn' && n < L.length - 1) [L[n + 1], L[n]] = [L[n], L[n + 1]]; } render(); };
+          chips.append(c);
+        });
+      };
+      const add = vals => { if (list) st.inputs[inp.key].push(...vals); else st.inputs[inp.key] = vals[0] || null; render(); };
+      $('input', drop).onchange = async e => { add(await Promise.all([...e.target.files].map(fileToValue))); e.target.value = ''; };
+      $('select', drop).onchange = e => { const r = lib.find(x => x.id === e.target.value); if (r) add([{ kind: r.kind, name: r.name, mime: r.mime, bytes: r.bytes }]); e.target.value = ''; };
+      drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+      drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('over'); add(await Promise.all([...e.dataTransfer.files].map(fileToValue))); };
+      f.append(drop);
+    } else {
+      const t = inp.type; let c;
+      if (t === 'boolean') { c = h(`<label class="chk"><input type="checkbox" ${inp.default === 'true' ? 'checked' : ''}> yes</label>`); st.inputs[inp.key] = inp.default === 'true'; $('input', c).onchange = e => st.inputs[inp.key] = e.target.checked; }
+      else { c = h(t === 'text' || t === 'json' ? '<textarea rows="2"></textarea>' : `<input type="${t === 'number' ? 'number' : 'text'}">`); c.value = inp.default ?? ''; st.inputs[inp.key] = c.value; c.oninput = () => st.inputs[inp.key] = c.value; }
+      f.append(c);
+    }
+    if (inp.help) f.append(h(`<div class="help">${esc(inp.help)}</div>`));
+    form.append(f);
+  }
+  if (params.length) {
+    const box = h('<div class="form" style="gap:10px"></div>');
+    for (const p of params) box.append(paramControl(p, st.params[p.key], v => { st.params[p.key] = v; }, 'field'));
+    if (inputs.length) form.append(h('<div class="sec-title" style="margin:4px 0 -4px">Options</div>'));
+    form.append(box);
+  }
+  if (!inputs.length && !params.length) form.append(h('<div class="muted small">No inputs needed.</div>'));
+  const btn = h('<div class="row"><button class="primary">▶ Run</button><span class="muted small st"></span></div>'); form.append(btn);
+  const out = h('<div class="results"></div>'); form.append(out);
+  $('button', btn).onclick = async () => {
+    const b = $('button', btn), s = $('.st', btn); b.disabled = true; s.textContent = 'Running…'; out.innerHTML = '';
+    const t0 = performance.now();
+    try {
+      for (const inp of inputs) { const v = st.inputs[inp.key]; if (!inp.optional && (v == null || v === '' || (Array.isArray(v) &.length)) && bin(inp.type)) throw new Error(`Please provide "${inp.label}"`); }
+      const ins = { ...st.inputs }; for (const inp of inputs) { if (inp.type === 'number' && ins[inp.key] !== '') ins[inp.key] = Number(ins[inp.key]); if (inp.type === 'json' && typeof ins[inp.key] === 'string' && ins[inp.key].trim()) ins[inp.key] = JSON.parse(ins[inp.key]); if (ins[inp.key] === null) delete ins[inp.key]; }
+      LS.set('params.' + key, Object.fromEntries(Object.entries(st.params).filter(([k]) => !/password/i.test(k))));
+      const res = await exec(ins, st.params);
+      const ms = Math.round(performance.now() - t0), n = await saveOutputsToLibrary(res, title);
+      s.textContent = `Done in ${ms} ms${n ? ` · ${n} file(s) saved to Files` : ''}`;
+      renderOutputs(out, res);
+      logRun({ title, ok: true, ms, outputs: Object.entries(res).map(([k, v]) => `${k}: ${summarize(v)}`) });
+      onResult?.(res);
+    } catch (e) {
+      console.error(e); s.textContent = ''; out.append(h(`<div class="err">${esc(e.message|| e)}</div>`));
+      logRun({ title, ok: false, ms: Math.round(performance.now() - t0), error: e.message || String(e) });
+    } finally { b.disabled = false; }
+  };
+}
+function paramControl(p, value, onChange, cls = 'prm') {
+  const id = 'f' + uid(); let el;
+  if (p.type === 'checkbox') { el = h(`<div class="${cls}"><label class="chk"><input type="checkbox" id="${id}" ${value ? 'checked' : ''}> ${esc(p.label)}</label></div>`); $('input', el).onchange = e => onChange(e.target.checked); return el; }
+  el = h(`<div class="${cls}"><label class="${cls === 'field' ? 'l' : ''}" for="${id}">${esc(p.label)}</label></div>`);
+  let c;
+  if (p.type === 'select') c = h(`<select id="${id}">${p.options.map(o => `<option ${String(o) === String(value) ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`);
+  else if (p.type === 'textarea') { c = h(`<textarea id="${id}" rows="3"></textarea>`); c.value = value ?? ''; }
+  else if (p.type === 'color') { c = h(`<input type="color" id="${id}" style="width:48px;height:26px;padding:0;border:1px solid var(--line2);border-radius:5px">`); c.value = value || '#000000'; }
+  else { c = h(`<input id="${id}" type="${p.type === 'number' ? 'number' : p.type === 'password' ? 'text' : 'text'}" ${p.type === 'number' ? 'step="any"' : ''} autocomplete="off">`); c.value = value ?? ''; }
+  c.addEventListener(p.type === 'select' || p.type === 'color' ? 'change' : 'input', () => onChange(p.type === 'number' ? (c.value === '' ? '' : Number(c.value)) : c.value));
+  el.append(c); if (p.help) el.append(h(`<div class="help">${esc(p.help)}</div>`));
+  return el;
+}
+function renderOutputs(el, res) {
+  for (const [k, v] of Object.entries(res || {})) {
+    const box = h(`<div class="res"><div class="rk">${esc(k)}</div></div>`);
+    const fileLine = f => { const l = h(`<div class="fileline"><span>${f.kind === 'pdf' ? '📄' : f.kind === 'image' ? '🖼️' : '📦'}</span><span class="nm">${esc(f.name)} <span class="muted small">${fmtBytes(f.bytes.length)}</span></span>${f.kind === 'pdf' || f.kind === 'image' on class="sm" data-a="open">Open</button>' : ''}<button class="sm primary" data-a="dl">Download</button></div>`);
+      l.onclick = e => { if (e.target.dataset.a === 'dl') downloadBytes(f.bytes, f.name, f.mime); if (e.target.dataset.a === 'open') openBytes(f.bytes, f.mime); }; return l; };
+    const items = Array.isArray(v) ? v : [v];
+    if (items.length && items.every(isBin)) { items.forEach(f => box.append(fileLine(f))); if (items.length > 1) { const zb = h('<button class="sm" style="margin-top:6px">Download all as ZIP</button>'); zb.onclick = () => downloadBytes(makeZip(items), k + '.zip', 'application/zip'); box.append(zb); } }
+    else { const pre = h(`<pre></pre>`); pre.textContent = asText(v); const cp = h('<button class="sm" style="margin-top:6px">Copy</button>'); cp.onclick = () => { navigator.clipboard?.writeText(asText(v)); toast('Copied'); }; box.append(pre, cp); }
+    el.append(box);
+  }
+  if (!Object.keys(res || {}).length) el.append(h('<div class="muted small">Finished — this workflow has noorkflow Output nodes.</div>'));
+}
+
+/* ---------------- modal ---------------- */
+const modal = {
+  open(title, icon, body) { $('#modal-t').textContent = title; $('#modal-ic').textContent = icon || ''; const b = $('#modal-b'); b.innerHTML = ''; if (body) b.append(body); $('#modal').classList.add('on'); return b; },
+  close() { $('#modal').classList.remove('on'); }
+};
+$('#modal-x').onclick = () => modal.close();
+$('#modal').onclick = e => { if (e.target.id === 'modal') modal.close(); };
+
+function portTags(def) {
+  const io = portsOf({ params: {} }, def);
+  const ins = io.inputs.filter(p => !p.isParam), outs = io.outputs;
+  return ins.map(p => `<span class="tag"><i style="background:${typeColor(p.type)}"></i>${esc(p.type)}</span>`).join('') + (ins.length || outs.length ? '<span class="muted small">→</span>' : '') + outs.map(p => `<span class="tag"><i style="background:${typeColor(p.type)}"></i>${esc(p.type)}</span>`).join('');
+}
+function runDefModal(def) {
+  const body = h('<div></div>');
+  if (def.desc) body.pend(h(`<p class="muted" style="margin:0 0 14px">${esc(def.desc)}</p>`));
+  const box = h('<div></div>'); body.append(box);
+  modal.open(def.name, def.icon, body);
+  const ins = portsOf({ params: {} }, def).inputs.filter(p => !p.isParam);
+  buildRunner(box, { key: def.type, title: def.name, inputs: ins, params: def.params, exec: (i, p) => def.run(i, p, { stack: [] }) });
+}
+
+/* =====================================================================
+   VIEWS
+   ===================================================================== */
+const TABS = ['tools', 'workflows', 'editor', 'files', 'history'];
+function showTab(t) {
+  if (!TABS.includes(t)) t = 'tools';
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + t));
+  LS.set('tab', t);
+  if (t === 'tools') renderTools(); if (t === 'workflows') renderWorkflows(); if (t === 'files') renderFiles(); if (t === 'history') renderHistory();
+  if (t === 'editor') { if (!ED.wf) newWorkflow(); else requestAnimationFrame(drawEdges); }
+}
+$$('#nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---- Tools ---- */
+function renderTools() {
+  const v = $('#v-tools'), q = LS.get('toolsQ', '');
+  v.innerHTML = `<div class="page"><div class="page-head"><div class="grow"><h2>Tools</h2><p class="muted">Every tool is also a workflow node. All processing happens in your browser — files never leave your device.</p></div><input type="text" id="tq" placeholder="Search tools…yle="width:240px" value="${esc(q)}"></div><div id="tl"></div></div>`;
+  const draw = () => {
+    const s = $('#tq').value.toLowerCase(); LS.set('toolsQ', s);
+    const match = d => !s || (d.name + ' ' + d.desc + ' ' + d.cat).toLowerCase().includes(s);
+    const tl = $('#tl'); tl.innerHTML = '';
+    const groups = [...CATS.filter(c => !['Workflow I/O', 'Constants', 'Built-in workflows', 'My workflows'].includes(c)).map(c => [c, CORE.filter(d => d.cat === c && !d.hidden)]),
+      ['Built-in workflows', BUILTIN.map(w => wfDef(w))], ['My workflows', customWfs().map(w => wfDef(w))]];
+    for (const [c, defs] of groups) {
+      const list = defs.filter(match); if (!list.length) continue;
+      tl.append(h(`<div class="sec-title">${esc(c)}</div>`));
+      const g = h('<div class="grid"></div>');
+      for (const d of list) { const card = h(`<div class="card click"><div class="ct"><span class="ic">${d.icon}</span><span>${esc(d.name)}</span>${d.isWorkflow ? '<span class="tag b" style="margin-left:auto">workflow</span>' : ''}</div><p>${esc(d.desc)}</p><div class="ports">${portTags(d)}</div></div>`); card.onclick = () => runDefModal(d); g.append(card); }
+      tl.append(g);
+    }
+    if (!tl.children.length) tl.append(h('<div class="empty">No tools match.</div>'));
+  };
+  $('#tq').oninput = draw; draw();
+}
+
+/* ---- Workflows library ---- */
+function renderWorkflows() {
+  const v = $('#v-workflows');
+  v.innerHTML = `<div class="page"><div class="page-head"><div class="grow"><h2>Workflows</h2><p class="muted">Built-in workflows are made of core nodes. Your workflows can use core nodes, built-in workflows and other workflows as nodes.</p></div>
+    <button id="wf-import">Import JSON</button><button class="primary" id="wf-new">+ New workflow</button></div>
+    <div class="sec-title">My workflows</div><div class="grid" id="wf-mine"></div>
+    <div class="sec-title">Built-in workflows</div><div class="grid" id="wf-built"></div></div>`;
+  $('#wf-new').onclick = () => { if (confirmLeave()) { newWorkflow(); showTab('editor'); } };
+  $('#wf-import').onclick = () => $('#importer').click();
+  const card = w => {
+    const d = wfDef(w);
+    const c = h(`<div class="card wf-card"><div class="ct"><span class="ic">${w.icon || '🧩'}</span><span>${esc(w.name)}</span></div><p>${esc(w.desc || 'No description')}</p>
+      <div class="ports">${portTags(d)}</div>
+      <div class="meta muted"><span class="tag">v${w.version || 1}</span><span class="tag">${w.nodes.length} nodes</span>${w.updated ? `<span class="tag">${new Date(w.updated).toLocaleDeString()}</span>` : ''}${w.nodes.some(n => n.type.startsWith('wf:')) ? '<span class="tag b">nested</span>' : ''}</div>
+      <div class="acts"><button class="sm primary" data-a="run">▶ Run</button><button class="sm" data-a="open">${w.builtin ? 'View' : 'Edit'}</button><button class="sm" data-a="dup">Duplicate</button><button class="sm" data-a="exp">Export</button>${w.builtin ? '' : '<button class="sm danger" data-a="del">Delete</button>'}</div></div>`);
+    c.onclick = async e => {
+      const a = e.targ.dataset.a; if (!a) return;
+      if (a === 'run') runDefModal(wfDef(w));
+      if (a === 'open' && confirmLeave()) { openWorkflow(w.id); showTab('editor'); }
+      if (a === 'dup') { const n = cloneWf(w, w.name + ' (copy)'); await persistWf(n); toast('Duplicated'); renderWorkflows(); }
+      if (a === 'exp') exportWf(w);
+      if (a === 'del') {
+        const users = customWfs().filter(x => x.id !== w.id && x.nodes.some(n => n.type === 'wf:' + w.id));
+        if (!confirm(`Delete "${w.name}"?${users.length ? `\n\nWarning: used as a node in: ${users.map(u => u.name).join(', ')}` : ''}`)) return;
+        delete WF[w.id]; await DB.del('workflows', w.id); if (ED.wf?.id === w.id) { ED.wf = null; LS.del('draft'); } renderWorkflows();
+      }
+    };
+    return c;
+  };
+  const mine = customWfs(); mine.forEach(w => $('#wf-mine').append(card(w)));
+  if (!mine.length) $('#wf-mine').append(h('<div class="empty" style="grid-column:1/-1">No workflows yet. Create one, or duplicate a built-in workflow to start from a template.</div>'));
+  BUILTIN.forEach(w => $('#wf-built').append(card(w)));
+}
+function cloneWf(w, name) { const c = JSON.parse(JSON.stringify({ ...w, history: undefined })); return { ...c, id: 'wf' + uid(), name, builtin: false, version: 1, created: Date.now(), updated: Date.now(), history: [] }; }
+async function persistWf(w) { WF[w.id] = w; await DB.put('workflows', w); }
+function collectDeps(w, acc = new Map()) {
+  for (const n of w.nodes) if (n.type.startsWith('wf:')) { const d = WF[n.type.slice(3)]; if (d && !d.builtin && !acc.has(d.id)) { acc.set(d.id, d); collectDeps(d, acc); } }
+  return acc;
+}
+function exportWf(w) {
+  const strip = x => ({ id: x.id, name: x.name, icon: x.icon, desc: x.desc, version: x.version || 1, nodes: x.nodes, edges: x.edges, requires: [...new Set(x.nodes.map(n => n.type))] });
+  const bundle = { format: 'pdfflow.workflow', formatVersion: 1, exportedAt: new Date().toISOString(), workflow: strip(w), dependencies: [...collectDeps(w).values()].map(strip) };
+  downloadBytes(new TextEncoder().encode(JSON.stringify(bundle, null, 2)), (w.name || 'workflow').replace(/[^\w-]+/g, '_') + '.workflow.json', 'application/json');
+}
+$('#importer').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const b = JSON.parse(await f.text()); if (b.format !== 'pdfflow.workflow') throw new Error('Not a PDF Flow workflow file');
+    const all = [...(b.dependencies || []), b.workflow];
+    const missing = all.flatMap(w => w.nodes.map(n => n.type)).filter(t => !CORE_MAP[t] && !(t.startsWith('wf:') && (WF[t.slice(3)] || all.some(w => 'wf:' + w.id === t))));
+    if (missing.length) throw new Error('Unknown node types: ' + [...new Set(missing)].join(', '));
+    for (const w of all) {
+      if (WF[w.id]?.builtin) continue;
+      if (WF[w.id] && w !== b.workflow) continue; // keep existing dependency
+      if (WF[w.id] && !confirm(`"${WF[w.id].name}" already exists. Overwrite it?`)) { const c = cloneWf(w, w.name + ' (imported)'); await persistWf(c); continue; }
+      await persistWf({ ...w, builtin: false, created: Date.now(), updated: Date.now(), history: [] });
+    }
+    toast('Imported "' + b.workflow.name + '"'); renderWorkflows();
+  } catch (err) { toast('Import failed: ' + err.message, true); }
+};
+
+/* ---- Files ---- */
+async function renderFiles() {
+  const v = $('#v-files'), files = (await DB.all('files')).sort((a, b) => b.created - a.created);
+  v.innerHTML = `<div class="page"><div class="page-head"><div class="grow"><h2>Files</h2><p class="muted">Stored locally in IndexedDB (${files.length} files · ${fmtBytes(files.reduce((s, f) => s + f.size, 0))}). Use them as inputs in tools and workflows.</p></div>
+    <label class="row"><input type="file" multiple id="f-up" hidden><button onclick="document.getElementById('f-up').click()">Upload files</button></label>${files.length ? '<button class="danger" id="f-clear">Clear all</button>' : ''}</div><div id="f-list"></div></div>`;
+  $('#f-up').onchange = async e => { for (const f of e.target.files) { const val = await fileToalue(f); await DB.put('files', { id: uid(), ...val, size: val.bytes.length, created: Date.now(), source: 'Upload' }); } renderFiles(); };
+  if ($('#f-clear')) $('#f-clear').onclick = async () => { if (confirm('Delete all stored files?')) { await DB.clear('files'); renderFiles(); } };
+  if (!files.length) { $('#f-list').append(h('<div class="empty">No files yet. Outputs from tools and workflows are saved here automatically (toggle in the header).</div>')); return; }
+  const t = h('<table><thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Source</th><th>Added</th><th></th></tr></thead><tbody></tbody></table>');
+  for (const f of files) {
+    const r = h(`<tr><td>${esc(f.name)}</td><td><span class="tag"><i style="background:${typeColor(f.kind)}"></i>${f.kind}</span></td><td>${fmtBytes(f.size)}</td><td class="muted small">${esc(f.source || '')}</td><td class="muted small">${new Date(f.created).toLocaleString()}</td>
+      <td><div class="row">${f.kind !== 'file' ? '<button class="sm" data-a="open">Open</button>' : ''}<button class="sm" data-a="dl">Download</button><button class="sm danger" data-a="del">Delete</button></div></td></tr>`);
+    r.onclick = async e => { const a = e.target.dataset.a; if (a === 'dl') downloadBytes(f.bytes, f.name, f.mime); if (a === 'open') openBytes(f.bytes, f.mime); if (a === 'del') { await DB.del('files', f.id); renderFiles(); } };
+    $('tbody', t).append(r);
+  }
+  $('#f-list').append(t);
+}
+
+/* ---- History ---- */
+async function renderHistory() {
+  const v = $('#v-history'), runs = (await DB.all('runs')).sort((a, b) => b.at - a.at).slice(0, 300);
+  v.innerHTML = `<div class="page"><div class="page-head"><div class="grow"><h2>Run history</h2><p class="muted">Last ${runs.length} runs, stored locally.</p></div>${runs.length ? '<button class="danger" id="h-clear">Clear</button>' : ''}</div><div id="h-list"></div></div>`;
+  if ($('#h-clear')) $('#h-clear').onclick = async () => { await DB.clear('runs'); renderHistory(); };
+  if (!runs.length) { $('#h-list').append(h('<div class="empty">Nothing has run yet.</div>')); return; }
+  const t = h('<table><thead><tr><th>When</th><th>Tool / workflow</th><th>Status</th><th>Time</th><th>Result</th></tr></thead><tbody></tbody></table>');
+  for (const r of runs) $('tbody', t).append(h(`<tr><td class="small muted">${new Date(r.at).toLocaleString()}</td><td>${esc(r.title)}</td><td>${r.ok ? '<span style="color:var(--ok)">✓ ok</span>' : '<span style="color:var(--danger)">✗ failed</span>'}</td><td class="small">${r.ms} ms</td><td class="small ${r.ok ? 'd' : ''}" style="${r.ok ? '' : 'color:var(--danger)'}">${esc(r.ok ? (r.outputs || []).join(' · ') : r.error)}</td></tr>`));
+  $('#h-list').append(t);
+}
+
+/* =====================================================================
+   WORKFLOW EDITOR
+   ===================================================================== */
+const ED = { wf: null, dirty: false, sel: null, selEdge: null, pan: { x: 40, y: 40 }, zoom: 1, status: {}, results: {}, els: {} };
+function edInit() {
+  const v = $('#v-editor');
+  v.innerHTL = `
+  <div class="ed-bar">
+    <button id="ed-back" title="All workflows">←</button>
+    <input type="text" class="wfname" id="ed-name" placeholder="Workflow name">
+    <input type="text" class="wfdesc" id="ed-desc" placeholder="Description (optional)">
+    <input type="text" id="ed-icon" style="width:44px;text-align:center" title="Icon (emoji)">
+    <span class="tag" id="ed-ver"></span><span class="muted small" id="ed-dirty"></span>
+    <div class="grow"></div>
+    <button id="ed-tidy" title="Auto-arrae nodes">Tidy</button><button id="ed-new">New</button><button id="ed-hist">History</button><button id="ed-export">Export</button>
+    <span class="sep"></span>
+    <button id="ed-save">Save</button><button class="primary" id="ed-run">▶ Run</button>
+  </div>
+  <div class="ed-banner" id="ed-banner" style="display:none"></div>
+  <div class="ed-body">
+    <aside class="palette"><div class="ps"><input type="text" id="pal-q" placeholder="Search nodes…"></div><div class="pl" id="pal"></div></aside>
+    <div cl"canvas" id="cv">
+      <div class="layer" id="layer"><svg class="edges" id="edges"></svg></div>
+      <div class="cv-empty" id="cv-empty"><div>Drag nodes from the left panel to start.<br><span class="small">Add <b>Workflow Input</b> / <b>Workflow Output</b> nodes to define what this workflow takes and returns.</span></div></div>
+      <div class="cv-hint">Drag from a port to connect · click a line, then <kbd>Del</kbd> · drag background to pan · scroll to zoom · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd</kbd>+<kbd>D</kbd> duplicate</div>
+      <div class="cv-tools"><button class="sm" id="z-out">−</button><button class="sm" id="z-in">+</button><button class="sm" id="z-fit">Fit</button></div>
+    </div>
+    <aside class="drawer" id="drawer"><div class="dh"><h3 class="grow">Run workflow</h3><button class="sm" id="dr-refresh" title="Rebuild form from current inputs">↻</button><button class="x" id="dr-x">×</button></div><div class="db" id="dr-body"></div></aside>
+  </div>`;
+  $('#ed-back').onclick = () =>Tab('workflows');
+  $('#ed-new').onclick = () => { if (confirmLeave()) newWorkflow(); };
+  $('#ed-save').onclick = () => saveWorkflow();
+  $('#ed-run').onclick = () => openDrawer();
+  $('#dr-x').onclick = () => { $('#drawer').classList.remove('on'); LS.set('drawer', false); drawEdges(); };
+  $('#dr-refresh').onclick = () => openDrawer();
+  $('#ed-export').onclick = () => exportWf(ED.wf);
+  $('#ed-hist').onclick = showVersions;
+  $('#ed-tidy').onclick = () => { autoLayout(); markDirty(); };
+  for (const [id, k] of [['ed-name', 'name'], ['ed-desc', 'desc'], ['ed-icon', 'icon']]) $('#' + id).oninput = e => { ED.wf[k] = e.target.value; markDirty(); };
+  $('#pal-q').oninput = renderPalette;
+  $('#z-in').onclick = () => zoomAt(1.2); $('#z-out').onclick = () => zoomAt(1 / 1.2); $('#z-fit').onclick = fitView;
+  const cv = $('#cv');
+  cv.addEventListener('mousedown', onCanvasDown);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  cv.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  cv.addEventListener('drop', e => { e.preventDefault(); const t = e.dataTransfer.getData('text/node-type'); if (!t) return; const w = toWorld(e.clientX, e.clientY); addNode(t, w.x - 20, w.y - 15); });
+  $('#edges').addEventListener('click', e => { const id = e.target.dataset?.edge; if (id) { ED.selEdge = id; ED.sel = null; $$('.node.sel').forEach(n => n.classList.remove('sel')); drawEdges(); } });
+  $('#edges').addEventListener('dblclick', e => { const id = e.target.dataset?.edge; if (id) removeEdge(id); });
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', () => drawEdges());
+}
+function onKey(e) {
+  if (!$('#v-editor').classList.contains('on') || !ED.wf) return;
+  const typing = e.target.closest?.('input,textarea,select');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveWorkflow(); return; }
+  if (typing) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace')) { if (ED.selEdge) { removeEdge(ED.selEdge); e.preventDefault(); } else if (ED.sel) { removeNode(ED.sel); e.preventDefault(); } }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && ED.sel) { e.preventDefault(); const n = ED.wf.nodes.find(n => n.id === ED.sel); if (n) addNode(n.type, n.x + 30, n.y + 30, JSON.parse(JSON.stringify(n.params))); }
+}
+function confirmLeave() { return !ED.dirty || confirm('You have unsaved changes in the editor. Discard them?'); }
+function markDirty() { ED.dirty = true; $('#ed-dirty').textContent = '● unsaved'; clearTimeout(ED.dt); ED.dt = setTimeout(() => LS.set('draft', { wf: ED.wf, dirty: true }), 300); }
+function setClean() { ED.dirty = false; $('#ed-dirty').textContent = ''; LS.set('draft', { wf: ED.wf, dirty: false }); }
+function newWorkflow() {
+  ED.wf = { id: 'wf' + uid(), name: 'Untitled workflow', desc: '', icon: '🧩', version: 0, builtin: false, nodes: [], edges: [], ory: [] };
+  ED.wf.nodes.push({ id: 'n' + uid(), type: 'io.input', x: 60, y: 80, params: { name: 'pdf', label: 'PDF', valueType: 'pdf' } });
+  ED.wf.nodes.push({ id: 'n' + uid(), type: 'io.output', x: 760, y: 80, params: { name: 'result', label: 'Result' } });
+  loadIntoEditor(); setClean();
+}
+function openWorkflow(id) { const w = WF[id]; if (!w) return toast('Workflow not found', true); ED.wf = JSON.parse(JSON.stringify(w)); loadIntoEditor(); setClean(); }
+function loadIntoEditor() {
+  ED.sel = ED.selEdge = null; ED.status = {}; ED.results = {}; ED.pan = { x: 40, y: 40 }; ED.zoom = 1;
+  $('#ed-name').value = ED.wf.name; $('#ed-desc').value = ED.wf.desc || ''; $('#ed-icon').value = ED.wf.icon || '🧩';
+  $('#ed-ver').textContent = ED.wf.builtin ? 'built-in' : ED.wf.version ? 'v' + ED.wf.version : 'not saved';
+  const bn = $('#ed-banner'); bn.style.display = ED.wf.builtin ? '' : 'none';
+  bn.innerHTML = ED.wf.builtin ? '🔒 <b>Built-in workflow</b> — you can explore and run it. Saving creates your own editopy.' : '';
+  renderPalette(); renderAllNodes(); applyTransform(); requestAnimationFrame(() => { if (ED.wf.builtin) autoLayout(); fitView(); });
+  if (LS.get('drawer', false)) openDrawer(); else $('#drawer').classList.remove('on');
+}
+function renderPalette() {
+  const q = ($('#pal-q').value || '').toLowerCase(), pal = $('#pal'), collapsed = LS.get('palCollapsed', {});
+  pal.innerHTML = '';
+  const items = [...CORE.map(d => ({ type: d.type, d })), ...BUILTIN.map(w => ({ type: 'wf:' + w.id, d: wfDef(w) })), ...customWfs().filter(w => w.id !== ED.wf?.id).map(w => ({ type: 'wf:' + w.id, d: wfDef(w) }))];
+  for (const c of CATS) {
+    const list = items.filter(x => x.d.cat === c && (!q || (x.d.name + ' ' + x.d.desc).toLowerCase().includes(q)));
+    if (!list.length) continue;
+    const hd = h(`<div class="pg-h"><span>${collapsed[c] && !q ? '▸' : '▾'}</span>${esc(c)}<span class="cnt">${list.length}</span></div>`);
+    hd.onclick = () => { collapsed[c] = !collapsed[c]; LS.set('palCollapsed', collapsed); renderPae(); };
+    pal.append(hd);
+    if (collapsed[c] && !q) continue;
+    for (const { type, d } of list) {
+      const it = h(`<div class="pitem" draggable="true" title="${esc(d.desc)}"><span class="pi">${d.icon}</span><div style="min-width:0"><div>${esc(d.name)}</div><small>${portTags(d).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || '&nbsp;'}</small></div></div>`);
+      it.ondragstart = e => e.dataTransfer.setData('text/node-type', type);
+      it.onclick = () => { const r = $('#cv').getBoundingClientRect(); const w = toWorld(r.left + r.width / 2 - 125, r.top + r.height / 3); addNode(type, w.x + Math.random() * 40, w.y + Math.random() * 40); };
+      pal.append(it);
+    }
+  }
+}
+function addNode(type, x, y, params) {
+  if (type.startsWith('wf:')) { const id = type.slice(3); if (id === ED.wf.id || dependsOn(id, ED.wf.id)) return toast('Cannot add a workflow inside itself', true); }
+  const def = getDef(type); if (!def) return;
+  const n = { id: 'n' + uid(), type, x: Math.round(x), y: Math.round(y), params: params || {} };
+  if (type === 'io.input' || type === 'io.output') { // unique names
+    const base = type === 'io.input' ? 'input' : 'output'; const used = new Set(ED.wf.nodes.filter(m => m.type === type).map(m => (m.params.name ?? defaults(def).name)));
+    if (!params) { let k = 1; while (used.has(base + k)) k++; n.params = { name: base + k }; }
+  }
+  ED.wf.nodes.push(n); renderNode(n); selectNode(n.id); markDirty(); drawEdges();
+}
+function removeNode(id) {
+  ED.wf.nodes = ED.wf.nodes.filter(n => n.id !== id); const touched = ED.wf.edges.filter(e => e.from === id || e.to === id).map(e => e.to);
+  ED.wf.edges = ED.wf.edges.filter(e => e.from !== id && e.to !== id);
+  ED.els[id]?.remove(); delete ED.els[id]; ED.sel = null; touched.forEach(t => t !== id && renderNode(ED.wf.nodes.find(n => n.id === t)));
+  markDirty(); drawEdges(); refreshEmpty();
+}
+function removeEdge(id) { const e = ED.wf.edges.find(e => e.id === id); ED.wf.edges = ED.wf.edges.filter(e => e.id !== id); ED.selEdge = null; if (e) renderNode(ED.wf.nodes.find(n => n.id === e.to)); markDirty(); drawEdges(); }
+function selectNode(id) { ED.sel = id; ED.selEdge = null; $$('.node').forEach(n => n.classList.toggle('sel', n.dataset.id === id)); drawEdges(); }
+function refreshEmpty() { $('#cv-empty').style.display = ED.wf.nodes.length ? 'none' : ''; }
+function renderAllNodes() { $$('#layer .node').forEach(n => n.remove()); ED.els = {}; ED.wf.nodes.forEach(renderNode); refreshEmpty(); requestAnimationFrame(drawEdges); }
+function renderNode(n) {
+  if (!n) return;
+  const def = getDef(n.type), old = ED.els[n.id];
+  let el;
+  if (!def) {
+    el = h(`<div class="node st-error" data-id="${n.id}"><div class="nhead"><span>⚠️</span><span class="ntitle">Missing: ${esc(n.type)}</span><button data-a="del">×</button></div><div class="nres on"><div class="e">This node type is not available (deleted workflow?).</div></div></div>`);
+  } else {
+    const ports = portsOf(n, def), params = { ...defaults(def), ...n.params };
+    const linked = new Set(ED.wf.edges.fil => e.to === n.id).map(e => e.toPort));
+    const portEl = (p, dir) => `<span class="port ${dir} ${isList(p.type) ? 'list' : ''}" data-port="${esc(p.key)}" data-type="${esc(p.type)}" style="background:${typeColor(p.type)}" title="${esc(p.label)} : ${esc(p.type)}${p.optional && !p.isParam ? ' (optional)' : ''}"></span>`;
+    const ins = ports.inputs.filter(p => !p.isParam), outs = ports.outputs;
+    const st = ED.status[n.id] || {};
+    el = h(`<div class="node ${st.state ? 'st-' + st.state : ''}" data-id="${n.id}">
+      <div class="nhead"><span>${def.icon}</span><span class="ntitle" title="${esc(def.desc)}">${esc(def.name)}</span><span class="nstat">${st.state === 'done' ? '✓ ' + st.ms + 'ms' : st.state === 'error' ? '✗' : st.state === 'running' ? '…' : ''}</span><button data-a="del" title="Delete node">×</button></div>
+      ${def.isWorkflow ? `<div class="nsub">🧩 workflow · ${WF[def.wfId]?.builtin ? 'built-in' : 'v' + (def.version || 1)}<a data-a="openwf">open ↗</a></div>` : ''}
+      ${ins.le.length ? `<div class="nports"><div class="pcol in">${ins.map(p => `<div class="prow">${portEl(p, 'in')}<span>${esc(p.label)}</span><em>${esc(p.type)}</em></div>`).join('')}</div>
+        <div class="pcol out">${outs.map(p => `<div class="prow"><em>${esc(p.type)}</em><span>${esc(p.label)}</span>${portEl(p, 'out')}</div>`).join('')}</div></div>` : ''}
+      <div class="nparams"></div><div class="nres"></div></div>`);
+    const box = $('.nparams', el);
+    for (const p of def.params) {
+      const c = paramControl(p, params[p.key], v => {
+        n.params[p.key] = v; markDirty();
+        if (n.type === 'io.input' && p.key === 'valueType') { pruneEdges(n.id); renderNode(n); drawEdges(); }
+        if (n.type.startsWith('io.') && (p.key === 'name' || p.key === 'label')) { const pr = $(`.prow .port[data-port="value"]`, ED.els[n.id]); if (pr && n.type === 'io.input') pr.parentElement.querySelector('span:not(.port)').textContent = v || 'value'; }
+      });
+      if (!def.noParamPorts) {
+        const pp = ports.inputs.find(x => x.key === '$' + p.key);
+        c.insertAdjacentHTML('afterbegin', portEl(pp, 'in'));
+        if (linked.has(pp.key)) { c.classList.add('linked'); (c.querySelector('label:not(.chk)') || c.querySelector('label'))?.insertAdjacentHTML('beforeend', '<span class="lk">← linked</span>'); $$('input,select,textarea', c).forEach(x => x.disabled = true); }
+      }
+      box.append(c);
+    }
+    renderNodeResult(el, n.id);
+  }
+  el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+  if (ED.sel === n.id)l.classList.add('sel');
+  el.addEventListener('click', e => {
+    const a = e.target.dataset?.a;
+    if (a === 'del') removeNode(n.id);
+    if (a === 'openwf' && confirmLeave()) openWorkflow(def.wfId);
+    if (a === 'dl') { const v = ED.results[n.id]?.[e.target.dataset.k]; const items = Array.isArray(v) ? v : [v]; if (items.length > 1) downloadBytes(makeZip(items.filter(isBin)), e.target.dataset.k + '.zip', 'application/zip'); else if (isBin(items[0])) downloadBytes(items[0].bytes, items[0].name, items[0].mime); }
+    if (a === 'cp') { navigator.clipboard?.writeText(asText(ED.results[n.id]?.[e.target.dataset.k])); toast('Copied'); }
+  });
+  if (old) old.replaceWith(el); else $('#layer').append(el);
+  ED.els[n.id] = el;
+}
+function renderNodeResult(el, id) {
+  const r = $('.nres', el), st = ED.status[id]; if (!r) return;
+  r.classList.toggle('on', !!st && (st.state === 'error' || st.state === 'done'));
+  if (!st) { r.innerHTML = ''; return; }
+  if (st.state === 'error') r.innerHTML = `<div class="e">${esc(st.error)}</div>`;
+  else if (st.state === 'done') {
+    r.innerHTML = Object.entries(st.out || {}).map(([k, v]) => {
+      const bin = isBin(v) || (Array.isArray(v) && v.length && v.every(isBin));
+      return `<div class="o"><b>${esc(k)}</b><span title="${esc(asText(v)).slice(0, 400)}">${esc(summarize(v))}</span>${bin ? `<a data-a="dl" data-k="${esc(k)}">⬇</a>` : `<a data-a="cp" data-k="${esc(k)}">copy</a>`}</div>`;
+    }).join('') || '<span class="muted">done</span>';
+  }
+}
+function pruneEdges(nodeId) {
+  cst n = ED.wf.nodes.find(x => x.id === nodeId), ports = portsOf(n);
+  ED.wf.edges = ED.wf.edges.filter(e => {
+    if (e.from === nodeId) { const op = ports.outputs.find(p => p.key === e.fromPort); const tn = ED.wf.nodes.find(x => x.id === e.to); const ip = tn && portsOf(tn).inputs.find(p => p.key === e.toPort); return op && ip && compat(op.type, ip.type); }
+    return true;
+  });
+}
+
+/* ---- canvas math & interaction ---- */
+function applyTransform() { $('#layer').style.transform = `translate(${ED.pan.x}px,${ED.pan.y}px) scale(${ED.zoom})`; }
+function toWorld(cx, cy) { const r = $('#cv').getBoundingClientRect(); return { x: (cx - r.left - ED.pan.x) / ED.zoom, y: (cy - r.top - ED.pan.y) / ED.zoom }; }
+function zoomAt(f, mx, my) {
+  const r = $('#cv').getBoundingClientRect(); if (mx === undefined) { mx = r.width / 2; my = r.height / 2; }
+  const nz = Math.max(0.25, Math.min(2, ED.zoom * f)), wx = (mx - ED.pan.x) / ED.zoom, wy = (my - ED.pan.y) / ED.zoom;
+  ED.zoom = nz; ED.pan.x = mx - wx * nz; ED.pan.y = my - wy * nz; applyTransform();
+}
+function fitView() {
+  const cv = $('#cv'); if (!ED.wf?.nodes.length || !cv.clientWidth) return;
+  let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const n of ED.wf.nodes) { const el = ED.els[n.id]; x1 = Math.min(x1, n.x); y1 = Math.min(y1, n.y); x2 = Math.max(x2, n.x + (el?.offsetWidth || 250)); y2 = Math.max(y2, n.y + (el?.offsetHeight || 120)); }
+  const pad = 50, z = Math.max(0.3, Math.min(1, (cv.clientWidth - pad * 2) / (x2 - x1), (cv.clientHeight - pad * 2) / (y2 - y1)));
+  ED.zoom = z; ED.pan.x = (cv.clientWidth - (x2 - x1) * z) / 2 - x1 * z; ED.pan.y = Math.max(pad - y1 * z, (cv.clientHeight - (y2 - y1) * z) / 2 - y1 * z); applyTransform(); drawEdges();
+}
+function dragLoop(onMove, onUp) {
+  const mv = e => onMove(e), up = e => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); onUp?.(e); };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+}
+function onCanvasDown(e) {
+  if (e.button !== 0 && e.button !== 1) return;
+  const t = e.target;
+  const port = t.closest('.port'); if (port && e.button === 0) { e.preventDefault(); return startConnect(port, e); }
+  if (t.closest('input,select,textarea,button,a,label')) return;
+  const nodeEl = t.closest('.node');
+  if (nodeEl && e.button === 0) {
+    const id = nodeEl.dataset.id; selectNode(id);
+    if (t.closest('.nhead')) {
+      e.preventDefault(); const n = ED.wf.nodes.find(n => n.id === id), sx = e.clientX, sy = e.clientY, ox = n.x, oy = n.y; let moved = false;
+      dragLoop(ev => { n.x = Math.round(ox + (ev.clientX - sx) / ED.zoom); n.y = Math.round(oy + (ev.clientY - sy) / ED.zoom); nodeEl.style.left = n.x + 'px'; nodeEl.style.top = n.y + 'px'; moved = true; drawEdges(); }, () => moved && markDirty());
+    }
+    return;
+  }
+  if (t.closest('path.hit')) return;
+  e.preventDefault(); selectNode(null);
+  const sx = e.clientX, sy = e.clientY, px = ED.pan.x, py = ED.pan.y; $('#cv').classList.add('panning');
+  dragLoop(ev => { ED.pan.x = px + ev.clientX - sx; ED.pan.y = py + ev.clientY - sy; applyTransform(); }, () => $('#cv').classList.remove('panning'));
+}
+function portInfo(el) { return { node: el.closest('.node').dataset.id, port: el.dataset.port, type: el.dataset.type, dir: el.classList.contains('out') ? 'out' : 'in', el }; }
+function portCenter(el) { const r = el.getBoundingClientRect(); return toWorld(r.left + r.width / 2, r.top + r.height / 2); }
+function startConnect(portEl, e) {
+  let from = portInfo(portEl);
+  if (from.dir === 'in') { // grab an existing connection off an input
+    const ex = [...ED.wf.edges].reverse().find(x => x.to === from.node && x.toPort === from.port);
+    if (ex) { removeEdge(ex.id); const src = ED.els[ex.from]?.querySelector(`.port.out[data-port="${CSS.escape(ex.fromPort)}"]`); if (src) from = portInfo(src); }
+  }
+  const svg = $('#edges'), tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path'); tmp.setAttribute('class', 'tmp'); svg.append(tmp);
+  const a = portCenter(from.el);
+  $$('.port').forEach(p => { const i = portInfo(p); if (i.dir !== from.dir && i.node !== from.node && (from.dir === 'out' ? compat(from.type, i.type) : compat(i.type, from.type))) p.classList.add('hl'); });
+  dragLoop(ev => { const b = toWorld(ev.clientX, ev.clientY); tmp.setAttribute('d', from.dir === 'out' ? curve(a, b) : curve(b, a)); }, ev => {
+    tmp.remove(); $$('.port.hl').forEach(p => p.classList.remove('hl'));
+    const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.port'); if (!target) return;
+    const to = portInfo(target); if (to.dir === from.dir) return;
+    from.dir === 'out' ? connect(from, to) : connect(to, from);
+  });
+}
+function connect(o, i) {
+  if (o.node === i.node) return toast('Cannot connect a node to itself', true);
+  if (!compat(o.type, i.type)) return toast(`Type mismatch: ${o.type} → ${i.type}`, true);
+  const reach = (a, b, seen = new Set()) => a === b || (!seen.has(a) && (seen.add(a), ED.wf.edges.some(e => e.from === a && reach(e.to, b, seen))));
+  if (reach(i.node, o.node)return toast('That connection would create a loop', true);
+  if (ED.wf.edges.some(e => e.from === o.node && e.fromPort === o.port && e.to === i.node && e.toPort === i.port)) return;
+  if (!isList(i.type)) ED.wf.edges = ED.wf.edges.filter(e => !(e.to === i.node && e.toPort === i.port));
+  ED.wf.edges.push({ id: 'e' + uid(), from: o.node, fromPort: o.port, to: i.node, toPort: i.port });
+  renderNode(ED.wf.nodes.find(n => n.id === i.node)); markDirty(); drawEdges();
+}
+function curve(a, b) { const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5); return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`; }
+function drawEdges() {
+  const svg = $('#edges'); if (!svg || !ED.wf) return;
+  const tmp = svg.querySelector('.tmp'); let html = '';
+  for (const e of ED.wf.edges) {
+    const fe = ED.els[e.from]?.querySelector(`.port.out[data-port="${CSS.escape(e.fromPort)}"]`), te = ED.els[e.to]?.querySelector(`.port.in[data-port="${CSS.escape(e.toPort)}"]`);
+    if (!fe || !te) continue;
+    const d = curve(portCenter(fe), portCenter(te)), col = typeColor(fe.dataset.type);
+    html += `<path class="vis ${ED.selEdge === e.id ? 'sel' : ''}" d="${d}" style="stroke:${col}"/><path class="hit" data-edge="${e.id}" d="${d}"><title>${esc(e.fromPort)} → ${esc(e.toPort)} (double-click to delete)</title></path>`;
+  }
+  svg.innerHTML = html; if (tmp) svg.append(tmp);
+}
+
+function autoLayout() {
+  const nodes = ED.wf.nodes, layer = {};
+  const L = id => { if (layer[id] !== undefined) return layer[id]; layer[id] = 0; const i = ED.wf.edges.filter(e => e.to === id); layer[id] = ins.length ? Math.max(...ins.map(e => L(e.from) + 1)) : 0; return layer[id]; };
+  nodes.forEach(n => L(n.id));
+  // pull source-only nodes next to their first consumer
+  nodes.forEach(n => { const outs = ED.wf.edges.filter(e => e.from === n.id); if (!ED.wf.edges.some(e => e.to === n.id) && outs.length) layer[n.id] = Math.max(0, Math.min(...outs.map(e => layer[e.to])) - 1); });
+  const cols = {}; nodes.forEach(n => (cols[layer[n.id]] ||= []).push(n));
+  for (const [c, list] of Object.entries(cols)) { let y = 40; list.sort((a, b) => a.y - b.y).forEach(n => { n.x = 40 + c * 320; n.y = y; y += (ED.els[n.id]?.offsetHeight || 150) + 30; const el = ED.els[n.id]; if (el) { el.style.left = n.x + 'px'; el.style.top = n.y + 'px'; } }); }
+  drawEdges(); fitView();
+}
+
+/* ---- save / versions ---- */
+function validateWf(w) {
+  const errs = [];
+  for (const t of ['io.input', 'io.output']) { const names = w.nodes.filter(n => n.type === t).map(n => ({ ...defaults(CORE_MAP[t]), ...n.params }).name); const dup = names.filter((x, k) => names.indexOf(x) !== k); if (dup.length) errs.push(`Duplicate ${t === 'io.input' ? 'input' : 'output'} name(s): ${[...new Set(dup)].join(', ')}`); if (names.some(x => !x)) errs.push('Every Workflow Input/Output needs a name'); }
+  if (!w.name?.trim()) errs.push('Workflow needs a name');
+  return errs;
+}
+async function saveWorkflow() {
+  const w = ED.wf, errs = validateWf(w); if (errs.length) return toast(errs.join('\n'), true);
+  if (w.builtin) {
+    const c = cloneWf(w, w.name + ' (my copy)'); await persistWf({ ...c, version: 1, history: [snap(c, 1)] });
+    ED.wf = JSON.parse(JSON.stringify(WF[c.id])); loadIntoEditor(); setClean(); toast('Saved as your own copy'); return;
+  }
+  const version = (w.version || 0) + 1, now = Date.now();
+  const rec = { ...JSON.parse(JSON.stringify(w)), version, updated: now, created: w.created || now };
+  rec.history = [snap(rec, version), ...(WF[w.id]?.history || [])].slice(0, 15);
+  await persistWf(rec); ED.wf = JSON.parse(JSON.stringify(rec)); $('#ed-ver').textContent = 'v' + version; setClean(); renderPalette();
+  toast(`Saved "${w.name}" v${version}`);
+}
+const snap = (w, v) => ({ version: v, at: Date.now(), name: w.name, desc: w.desc, nodes: JSON.parse(JSON.stringify(w.nodes)), edges: JSON.parse(JSON.stringify(w.edges)) });
+function showVersions() {
+  const hist = WF[ED.wf.id]?.history || [];
+  const b = h(`<div>${hist.length ? '' : '<div class="empty">No saved versions yet.</div>'}</div>`);
+  for (const s of hist) { const r = h(`<div class="fileline" style="border-bottom:1px solid var(--line);padding:8px 0"><span class="tag b">v${s.version}</span><span class="nm">${esc(s.name)} <span class="muted small">· ${s.nodes.length} nodes · ${new Date(s.at).toLocaleString()}</span></span><button class="sm">Restore</button></div>`); $('button', r).onclick = () => { if (!confirmLeave()) return; ED.wf = { ...ED.wf, name: s.name, desc: s.desc, nodes: JSON.parse(JSON.stringify(s.nodes)), edges: JSON.parse(JSON.stringify(s.edges)}; loadIntoEditor(); markDirty(); modal.close(); toast(`Restored v${s.version} — save to keep it`); }; b.append(r); }
+  modal.open('Version history — ' + ED.wf.name, '🕘', b);
+}
+
+/* ---- run from editor ---- */
+function edStatus(id, state, info = {}) {
+  ED.status[id] = { state, ...info }; if (state === 'done') ED.results[id] = info.out;
+  const el = ED.els[id]; if (!el) return;
+  el.classList.remove('st-running', 'st-done', 'st-error'); el.classList.add('st-' + state);
+  $('.nstat', el).textContent = === 'done' ? '✓ ' + info.ms + 'ms' : state === 'error' ? '✗' : '…';
+  renderNodeResult(el, id); requestAnimationFrame(drawEdges);
+}
+function openDrawer() {
+  $('#drawer').classList.add('on'); LS.set('drawer', true);
+  const d = wfDef(ED.wf), body = $('#dr-body');
+  body.innerHTML = ''; const info = h(`<p class="muted small" style="margin:0 0 12px">Inputs come from <b>Workflow Input</b> nodes. Each node shows its result after a run.</p>`); body.append(info);
+  const box = h('<div></div>'); body.append
+  buildRunner(box, { key: 'wf.' + ED.wf.id, title: (ED.wf.name || 'Workflow') + ' (editor)', inputs: d.inputs, params: [],
+    exec: async ins => { ED.status = {}; ED.results = {}; ED.wf.nodes.forEach(n => { const el = ED.els[n.id]; if (el) { el.classList.remove('st-running', 'st-done', 'st-error'); $('.nstat', el) && ($('.nstat', el).textContent = ''); renderNodeResult(el, n.id); } }); const r = await executeGraph(ED.wf, ins, { onStatus: edStatus, stack: [ED.wf.id] }); return r.outputs; } });
+  requestAnimationFrame(drawEdges);
+}
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+(async function boot() {
+  await DB.open();
+  for (const w of await DB.all('workflows')) if (!WF[w.id]?.builtin) WF[w.id] = w;
+  const as = $('#autosave'); as.checked = LS.get('autosave', true); as.onchange = () => LS.set('autosave', as.checked);
+  edInit();
+  const draft = LS.get('draft', null);
+  if (draft?.wf) { ED.wf = draft.wf; loadIntoEditor(); if (draft.dirty) markDirty(); else setClean(); }
+  showTab(LS.get('tab', 'tools'));
+})();
+</script>
+</body>
+</html>

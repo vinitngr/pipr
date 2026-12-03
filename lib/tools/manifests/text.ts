@@ -1,0 +1,250 @@
+import type { ToolManifest } from "../types";
+import { checkbox, number, select, text, textarea } from "./helpers";
+
+const anyOptional = ["a", "b", "c", "d", "e", "f"].map((key) => ({
+  key,
+  label: key,
+  type: "any" as const,
+  optional: true,
+}));
+
+export const textManifests: ToolManifest[] = [
+  {
+    id: "text.template",
+    kind: "core",
+    name: "Text Template",
+    category: "text",
+    description:
+      "Build text from inputs: {a} {b} {c} {d} (or {{a}} — both work), nested paths like {a.pages}, plus {date} {time} {uuid}.",
+    icon: "braces",
+    keywords: ["format", "interpolate", "string"],
+    runtime: "shared",
+    hidden: true,
+    inputs: anyOptional,
+    outputs: [{ key: "text", label: "Text", type: "text" }],
+    params: [textarea("template", "Template", "Hello {a}")],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).template,
+    }),
+  },
+  {
+    id: "text.replace",
+    kind: "core",
+    name: "Find and Replace",
+    category: "text",
+    description: "Replace text, optionally with a regular expression.",
+    icon: "replace",
+    runtime: "shared",
+    inputs: [{ key: "text", label: "Text", type: "text" }],
+    outputs: [{ key: "text", label: "Text", type: "text" }],
+    params: [
+      text("find", "Find", ""),
+      text("replace", "Replace with", ""),
+      checkbox("regex", "Regular expression", false),
+    ],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).replace,
+    }),
+  },
+  {
+    id: "text.case",
+    kind: "core",
+    name: "Change Case / Slugify",
+    category: "text",
+    description: "UPPER, lower, Title or slug-case.",
+    icon: "case-sensitive",
+    runtime: "shared",
+    inputs: [{ key: "text", label: "Text", type: "text" }],
+    outputs: [{ key: "text", label: "Text", type: "text" }],
+    params: [select("mode", "Mode", ["slug", "upper", "lower", "title"])],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).changeCase,
+    }),
+  },
+  {
+    id: "data.hash",
+    kind: "core",
+    name: "Hash / Checksum",
+    category: "text",
+    description:
+      "SHA hash of a file or text — fingerprint documents and verify outputs.",
+    icon: "shield-check",
+    keywords: ["sha", "checksum", "fingerprint"],
+    runtime: "shared",
+    inputs: [{ key: "data", label: "File or text", type: "any" }],
+    outputs: [{ key: "text", label: "Hash", type: "text" }],
+    params: [
+      select("algorithm", "Algorithm", ["SHA-256", "SHA-1", "SHA-512"]),
+    ],
+    load: async () => ({ kind: "core", run: (await import("../impl/text")).hash }),
+  },
+  {
+    id: "json.get",
+    kind: "core",
+    name: "JSON Get Field",
+    category: "text",
+    description: 'Read a field by path, e.g. "pages" or "items[0].name".',
+    icon: "search",
+    runtime: "shared",
+    hidden: true,
+    inputs: [{ key: "json", label: "JSON", type: "json" }],
+    outputs: [{ key: "value", label: "Value", type: "any" }],
+    params: [text("path", "Path", "pages")],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).jsonGet,
+    }),
+  },
+  {
+    id: "json.build",
+    kind: "core",
+    name: "Build JSON",
+    category: "text",
+    description: "Combine up to six inputs into an object using the key names.",
+    icon: "braces",
+    runtime: "shared",
+    hidden: true,
+    inputs: anyOptional,
+    outputs: [{ key: "json", label: "JSON", type: "json" }],
+    params: [text("keys", "Keys for a,b,c,d,e,f", "a,b,c,d,e,f")],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).jsonBuild,
+    }),
+  },
+  {
+    id: "text.uri",
+    kind: "core",
+    name: "URL Encode / Decode",
+    category: "text",
+    description:
+      "Make text safe for a URL or query string (and back again) — the glue for api.request parameters.",
+    icon: "compass",
+    keywords: ["uri", "percent", "escape", "query", "encode", "decode"],
+    runtime: "shared",
+    inputs: [{ key: "text", label: "Text", type: "text" }],
+    outputs: [{ key: "text", label: "Text", type: "text" }],
+    params: [select("mode", "Mode", ["Encode", "Decode"], "Encode")],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).uri,
+    }),
+  },
+  {
+    id: "text.pad",
+    kind: "core",
+    name: "Pad Text",
+    category: "text",
+    description:
+      "Pad text to a fixed width — zero-padding invoice numbers, aligning IDs.",
+    icon: "type",
+    keywords: ["zero", "fill", "width", "align", "padding"],
+    runtime: "shared",
+    inputs: [{ key: "text", label: "Text", type: "text" }],
+    outputs: [{ key: "text", label: "Text", type: "text" }],
+    params: [
+      number("width", "Width", 4, { min: 0, max: 256 }),
+      text("char", "Pad character", "0"),
+      select("side", "Side", ["Start", "End"], "Start"),
+    ],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).pad,
+    }),
+  },
+  {
+    id: "list.slice",
+    kind: "core",
+    name: "Slice List",
+    category: "text",
+    description:
+      "Take a window of a list — the first five items, items 3–7 — and hand back the rest too.",
+    icon: "scissors",
+    keywords: ["first", "range", "window", "split", "part"],
+    runtime: "shared",
+    inputs: [{ key: "items", label: "List", type: "any[]" }],
+    outputs: [
+      { key: "items", label: "Items", type: "any[]" },
+      { key: "rest", label: "Rest", type: "any[]" },
+    ],
+    params: [
+      number("start", "Start at (0-based)", 0, { min: 0 }),
+      number("count", "Count (-1 = to the end)", -1),
+    ],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).listSlice,
+    }),
+  },
+  {
+    id: "list.contains",
+    kind: "core",
+    name: "Contains Value",
+    category: "text",
+    description:
+      "Check whether a list holds a value — exactly, or as text inside any item — and answer with has plus its position.",
+    icon: "search",
+    keywords: ["find", "index", "includes", "member", "lookup", "contains"],
+    runtime: "shared",
+    inputs: [
+      { key: "items", label: "List", type: "any[]" },
+      { key: "value", label: "Value", type: "any", optional: true },
+    ],
+    outputs: [
+      { key: "has", label: "Has", type: "boolean" },
+      { key: "index", label: "Index", type: "number" },
+    ],
+    params: [
+      select("match", "Match", ["Exact item", "Contains"], "Exact item"),
+      checkbox("ignoreCase", "Ignore case", false, {
+        help: "Compare without letter case.",
+      }),
+    ],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).listContains,
+    }),
+  },
+  {
+    id: "list.unique",
+    kind: "core",
+    name: "Unique Items",
+    category: "text",
+    description:
+      "Remove duplicate items from a list, keeping the first occurrence of each.",
+    icon: "sparkles",
+    keywords: ["dedupe", "distinct", "duplicate", "clean"],
+    runtime: "shared",
+    inputs: [{ key: "items", label: "List", type: "any[]" }],
+    outputs: [{ key: "items", label: "Items", type: "any[]" }],
+    params: [],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).listUnique,
+    }),
+  },
+  {
+    id: "json.merge",
+    kind: "core",
+    name: "Merge JSON",
+    category: "text",
+    description:
+      "Shallow-merge two JSON objects into one — b wins on conflicting keys.",
+    icon: "combine",
+    keywords: ["combine", "extend", "object", "merge", "union"],
+    runtime: "shared",
+    inputs: [
+      { key: "a", label: "A", type: "json", optional: true },
+      { key: "b", label: "B", type: "json", optional: true },
+    ],
+    outputs: [{ key: "merged", label: "Merged", type: "json" }],
+    params: [],
+    load: async () => ({
+      kind: "core",
+      run: (await import("../impl/text")).jsonMerge,
+    }),
+  },
+];
