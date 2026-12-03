@@ -1,0 +1,1 @@
+ALTER TABLE "workflows" ADD COLUMN "docs" text DEFAULT '' NOT NULL;

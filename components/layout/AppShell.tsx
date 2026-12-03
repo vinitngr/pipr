@@ -16,7 +16,6 @@ import {
   Plus,
   Search,
   Settings,
-  ShieldCheck,
   Sparkles,
   SquarePen,
   Star,
@@ -40,6 +39,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { LinkButton } from "@/components/ui/link-button";
 import { PiprLogo } from "@/components/layout/PiprLogo";
+import { AuthButton } from "@/components/community/AuthButton";
 
 const PRIMARY_NAV = [
   { href: "/", key: "nav.home", label: "Home", icon: Sparkles },
@@ -238,25 +238,26 @@ function SidebarContent({
         </span>
       </div>
 
-      {/* Quick actions */}
-      <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-border px-3 py-2.5">
+      {/* Quick actions — all four share the row; labels only where there's room. */}
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-2.5">
         <Button
           variant="outline"
           size="sm"
           className="flex-1 justify-center"
-          aria-label="Theme"
+          aria-label="Toggle theme"
+          title="Toggle theme"
           onClick={() =>
             setTheme(resolvedTheme === "dark" ? "light" : "dark")
           }
         >
           <ThemeIcon className="size-3.5" />
-          <span className="text-xs">Theme</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          className="justify-center"
+          className="flex-1 justify-center gap-1.5"
           aria-label="Language"
+          title="Switch language"
           onClick={() =>
             update({ locale: preferences.locale === "en" ? "hi" : "en" })
           }
@@ -264,9 +265,17 @@ function SidebarContent({
           <Languages className="size-3.5" />
           <span className="text-xs uppercase">{preferences.locale}</span>
         </Button>
-        <LinkButton href="/settings" variant="outline" size="icon-sm" aria-label="Settings">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1 justify-center"
+          aria-label="Settings"
+          title="Settings"
+          onClick={() => (window.location.href = "/settings")}
+        >
           <Settings className="size-3.5" />
-        </LinkButton>
+        </Button>
+        <AuthButton expand />
       </div>
 
       {/* Search */}
@@ -421,14 +430,6 @@ function SidebarContent({
           );
         })}
       </nav>
-
-      {/* Footer */}
-      <div className="shrink-0 border-t border-border px-3.5 py-2.5">
-        <p className="flex items-center gap-1.5 text-[10px] font-medium leading-4 text-muted-foreground">
-          <ShieldCheck className="size-3 shrink-0 text-success" />
-          100% local · nothing leaves your device
-        </p>
-      </div>
     </>
   );
 }

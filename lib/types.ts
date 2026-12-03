@@ -113,6 +113,13 @@ export interface WorkflowVersionSnap {
   graph: WorkflowGraph;
 }
 
+export interface ForkRef {
+  /** Community workflow id this was forked from. */
+  id: string;
+  title: string;
+  author?: string;
+}
+
 export interface StoredWorkflow extends WorkflowGraph {
   id: string;
   name: string;
@@ -124,6 +131,12 @@ export interface StoredWorkflow extends WorkflowGraph {
   updatedAt: number;
   publishedAt?: number;
   visibility?: "private" | "public";
+  /** Server snapshot id once published to the community. */
+  publishedId?: string;
+  /** Set when this workflow was forked from a community workflow. */
+  forkedFrom?: ForkRef;
+  /** Long-form markdown shown on the community detail page. */
+  docs?: string;
   history: WorkflowVersionSnap[];
 }
 

@@ -21,6 +21,7 @@ import {
   ChevronDown,
   CircleAlert,
   CircleCheck,
+  CloudUpload,
   Eraser,
   History,
   LoaderCircle,
@@ -43,6 +44,7 @@ import {
 } from "@/components/ui/popover";
 import { InputField } from "@/components/runner/InputField";
 import { DeleteWorkflowButton } from "@/components/workflows/DeleteWorkflowButton";
+import { PublishDialog } from "@/components/community/PublishDialog";
 import {
   OutputPanel,
 } from "@/components/runner/OutputPanel";
@@ -187,6 +189,15 @@ export function WorkflowEditor({
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [versions, setVersions] = useState<WorkflowVersionSnap[]>(
     initialWorkflow?.history ?? []
+  );
+
+  // ------------------------------------------------------------- publishing
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [publishedId, setPublishedId] = useState<string | null>(
+    initialWorkflow?.publishedId ?? null
+  );
+  const [publishedDocs, setPublishedDocs] = useState<string | undefined>(
+    initialWorkflow?.docs
   );
 
   // ---------------------------------------------------------- test-run panel
@@ -711,6 +722,47 @@ export function WorkflowEditor({
     }
   };
 
+  // ------------------------------------------------------------ publishing
+  /** Current editor state as a publishable snapshot (no save required). */
+  const publishSnapshot = (): StoredWorkflow => ({
+    id: currentId ?? "",
+    name,
+    desc,
+    icon,
+    builtin: false,
+    version: versions.at(-1)?.version ?? initialWorkflow?.version ?? 1,
+    createdAt: initialWorkflow?.createdAt ?? Date.now(),
+    updatedAt: Date.now(),
+    history: versions,
+    nodes: graph.nodes,
+    edges: graph.edges,
+    forkedFrom: initialWorkflow?.forkedFrom,
+    publishedId: publishedId ?? undefined,
+    docs: publishedDocs ?? initialWorkflow?.docs,
+  });
+
+  const onPublishClick = async () => {
+    // Publishing snapshots the graph; ensure a user-owned local copy exists
+    // so the published marker can be attached to it.
+    if (!(currentId && ownsId)) await onSave();
+    setPublishOpen(true);
+  };
+
+  const onPublished = async (serverId: string, visibility: "public" | "private", docs: string) => {
+    setPublishedId(serverId);
+    // Remember docs so the next "Update" opens with the same markdown.
+    setPublishedDocs(docs || undefined);
+    if (currentId && ownsId) {
+      await save({
+        ...publishSnapshot(),
+        publishedId: serverId,
+        publishedAt: Date.now(),
+        visibility,
+        docs: docs || undefined,
+      });
+    }
+  };
+
   const restoreVersion = (snap: WorkflowVersionSnap) => {
     const restored = buildGraph(snap.graph);
     pushHistory("restore");
@@ -926,6 +978,17 @@ export function WorkflowEditor({
               <Save />
               Save
             </Button>
+            {ownsId || mode === "create" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void onPublishClick()}
+              >
+                <CloudUpload />
+                {publishedId ? "Update" : "Publish"}
+              </Button>
+            ) : null}
             {currentId && ownsId ? (
               <DeleteWorkflowButton
                 workflowId={currentId}
@@ -1145,6 +1208,14 @@ export function WorkflowEditor({
           </aside>
         </div>
       </div>
+
+      <PublishDialog
+        open={publishOpen}
+        onOpenChange={setPublishOpen}
+        workflow={publishSnapshot()}
+        initialServerId={publishedId}
+        onPublished={onPublished}
+      />
     </div>
   );
 }
