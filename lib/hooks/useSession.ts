@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 
 export interface SessionUser {
   id: string;
@@ -29,21 +30,24 @@ export function refreshSession(): Promise<void> {
 }
 
 export function useSession() {
+  const communityEnabled = useCommunityEnabled();
   const [state, setState] = useState<State>(cache);
 
   useEffect(() => {
+    if (!communityEnabled) return;
     listeners.add(setState);
     if (cache === undefined) void refreshSession();
     return () => {
       listeners.delete(setState);
     };
-  }, []);
+  }, [communityEnabled]);
 
   return {
-    user: state ?? null,
-    ready: state !== undefined,
-    refresh: refreshSession,
+    user: communityEnabled ? state ?? null : null,
+    ready: !communityEnabled || state !== undefined,
+    refresh: communityEnabled ? refreshSession : () => Promise.resolve(),
     signOut: async () => {
+      if (!communityEnabled) return;
       await fetch("/api/auth/signout", { method: "POST" }).catch(() => {});
       await refreshSession();
     },

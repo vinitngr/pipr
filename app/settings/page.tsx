@@ -11,6 +11,7 @@ import { ACCENTS } from "@/lib/theme/accents";
 import { useFiles } from "@/lib/hooks/useFiles";
 import { useRuns } from "@/lib/hooks/useRuns";
 import { useSavedContext } from "@/components/providers/SavedProvider";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 import { SecretsSettings } from "@/components/settings/SecretsSettings";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,7 @@ export default function SettingsPage() {
   const { clear: clearFiles } = useFiles();
   const { clear: clearRuns } = useRuns();
   const { clear: clearSaved } = useSavedContext();
+  const communityEnabled = useCommunityEnabled();
 
   return (
     <PageContainer>
@@ -181,7 +183,10 @@ export default function SettingsPage() {
         <dl className="grid gap-2 text-xs sm:grid-cols-3">
           <Driver label="Storage" value={config.storage} />
           <Driver label="Execution" value={config.execution} />
-          <Driver label="Community" value={config.community} />
+          <Driver
+            label="Community"
+            value={communityEnabled ? config.community : "off (COMMUNITY=off)"}
+          />
         </dl>
         <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5" />

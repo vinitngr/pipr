@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/lib/hooks/useSession";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 import { communityLimits, MAX_DOCS_LENGTH } from "@/lib/server/limits";
 import type { StoredWorkflow } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,7 @@ export function PublishDialog({
   onPublished: (serverId: string, visibility: "public" | "private", docs: string) => void;
 }) {
   const { user } = useSession();
+  const communityEnabled = useCommunityEnabled();
   const [title, setTitle] = useState(workflow.name);
   const [description, setDescription] = useState(workflow.desc);
   const [docs, setDocs] = useState(workflow.docs ?? "");
@@ -78,6 +80,8 @@ export function PublishDialog({
     setDescription(workflow.desc);
     setDocs(workflow.docs ?? "");
   }, [open, workflow.name, workflow.desc, workflow.docs]);
+
+  if (!communityEnabled) return null;
 
   const sizeKb = open
     ? Math.round(

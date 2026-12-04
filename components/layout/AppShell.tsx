@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 import { LinkButton } from "@/components/ui/link-button";
 import { PiprLogo } from "@/components/layout/PiprLogo";
 import { AuthButton } from "@/components/community/AuthButton";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 
 const PRIMARY_NAV = [
   { href: "/", key: "nav.home", label: "Home", icon: Sparkles },
@@ -202,6 +203,7 @@ function SidebarContent({
   isSaved: (kind: "tool" | "workflow", refId: string) => boolean;
 }) {
   const { t, tToolName, tCategory } = useI18n();
+  const communityEnabled = useCommunityEnabled();
   const { preferences, update } = usePreferences();
   const { setTheme, theme, resolvedTheme } = useTheme();
   const { items: savedItems } = useSavedContext();
@@ -275,7 +277,7 @@ function SidebarContent({
         >
           <Settings className="size-3.5" />
         </Button>
-        <AuthButton expand />
+        {communityEnabled ? <AuthButton expand /> : null}
       </div>
 
       {/* Search */}
@@ -295,7 +297,9 @@ function SidebarContent({
         aria-label="Navigation"
       >
         <ul className="space-y-0.5 pb-2">
-          {PRIMARY_NAV.map((item) => {
+          {PRIMARY_NAV.filter(
+            (item) => communityEnabled || item.href !== "/community"
+          ).map((item) => {
             const active = isActive(pathname, item.href);
             return (
               <li key={item.href}>

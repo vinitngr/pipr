@@ -51,6 +51,7 @@ import {
 import { SecretsPanel, type RequiredSecret } from "@/components/runner/SecretsPanel";
 import { useWorkflows } from "@/lib/hooks/useWorkflows";
 import { useRuns } from "@/lib/hooks/useRuns";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 import {
   deriveWorkflowPorts,
   getManifest,
@@ -169,6 +170,7 @@ export function WorkflowEditor({
   const { t } = useI18n();
   const { save } = useWorkflows();
   const { add: addRun } = useRuns();
+  const communityEnabled = useCommunityEnabled();
 
   const [name, setName] = useState(initialWorkflow?.name ?? "Untitled workflow");
   const [desc] = useState(initialWorkflow?.desc ?? "");
@@ -978,7 +980,7 @@ export function WorkflowEditor({
               <Save />
               Save
             </Button>
-            {ownsId || mode === "create" ? (
+            {communityEnabled && (ownsId || mode === "create") ? (
               <Button
                 type="button"
                 variant="outline"
@@ -1209,13 +1211,15 @@ export function WorkflowEditor({
         </div>
       </div>
 
-      <PublishDialog
-        open={publishOpen}
-        onOpenChange={setPublishOpen}
-        workflow={publishSnapshot()}
-        initialServerId={publishedId}
-        onPublished={onPublished}
-      />
+      {communityEnabled ? (
+        <PublishDialog
+          open={publishOpen}
+          onOpenChange={setPublishOpen}
+          workflow={publishSnapshot()}
+          initialServerId={publishedId}
+          onPublished={onPublished}
+        />
+      ) : null}
     </div>
   );
 }

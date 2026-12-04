@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { AppShell } from "@/components/layout/AppShell";
+import { communityEnabled } from "@/lib/server/features";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-full bg-background text-foreground antialiased"
         suppressHydrationWarning
       >
-        <AppProviders>
+        <AppProviders communityEnabled={communityEnabled}>
           <Suspense fallback={null}>
             <AppShell>{children}</AppShell>
           </Suspense>

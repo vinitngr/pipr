@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/hooks/useSession";
+import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 import { cn } from "@/lib/utils";
 
 /**
@@ -18,6 +19,9 @@ export function AuthButton({
   className?: string;
 }) {
   const { user, ready } = useSession();
+  const communityEnabled = useCommunityEnabled();
+
+  if (!communityEnabled) return null;
 
   if (!ready) {
     return <div className={cn("h-8 shrink-0", expand && "flex-1", className)} />;
