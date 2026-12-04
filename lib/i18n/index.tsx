@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   type ReactNode,
 } from "react";
@@ -27,6 +28,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const { preferences, update } = usePreferences();
   const locale = preferences.locale;
   const dictionary = DICTIONARIES[locale] ?? DICTIONARIES.en;
+
+  useEffect(() => {
+    document.documentElement.lang =
+      locale === "zh" ? "zh-CN" : locale === "hi" ? "hi" : "en";
+  }, [locale]);
 
   const t = useCallback(
     (key: string, vars?: Record<string, string | number>) => {
