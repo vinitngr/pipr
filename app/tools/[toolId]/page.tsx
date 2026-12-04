@@ -8,6 +8,7 @@ import { manifestPorts, toClientManifest } from "@/lib/tools/display";
 import { ToolRunner } from "@/components/runner/ToolRunner";
 import { ToolDetailHeader } from "@/components/tools/ToolDetailHeader";
 import { portTypeLabel } from "@/lib/utils/ports";
+import { breadcrumbJsonLd, pageSocialMetadata } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ toolId: string }>;
@@ -23,13 +24,26 @@ export async function generateMetadata({
     return {
       title: `${category.label} Tools`,
       description: category.description,
+      alternates: { canonical: `/tools/${category.id}` },
+      ...pageSocialMetadata({
+        title: `${category.label} Tools · Pipr`,
+        description: category.description,
+        path: `/tools/${category.id}`,
+      }),
     };
   }
   const manifest = getManifest(id);
-  if (!manifest) return { title: "Tool not found" };
+  if (!manifest) return { title: "Tool not found", robots: { index: false } };
+  const path = `/tools/${encodeURIComponent(manifest.id)}`;
   return {
     title: manifest.name,
     description: manifest.description,
+    alternates: { canonical: path },
+    ...pageSocialMetadata({
+      title: `${manifest.name} · Pipr`,
+      description: manifest.description,
+      path,
+    }),
   };
 }
 
@@ -53,9 +67,19 @@ async function ToolDetail({ params }: PageProps) {
   const ports = manifestPorts(manifest);
   const inputCount = ports.inputs.filter((p) => !p.isParam).length;
   const outputLabel = ports.outputs[0] ? portTypeLabel(ports.outputs[0].type) : null;
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Tools", path: "/tools" },
+    { name: manifest.name, path: `/tools/${encodeURIComponent(manifest.id)}` },
+  ]);
 
   return (
     <div className="flex flex-col">
+      <script
+        type="application/ld+json"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+      />
       <ToolDetailHeader
         id={manifest.id}
         name={manifest.name}

@@ -1,8 +1,21 @@
 import { Suspense } from "react";
 import { PageContainer, PageHeader } from "@/components/layout/PageContainer";
 import { CommunityBrowser } from "@/components/community/CommunityBrowser";
+import { pageSocialMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Community" };
+const description =
+  "Discover workflows published by the Pipr community. Fork any workflow to your device and make it yours.";
+
+export const metadata = {
+  title: "Community",
+  description,
+  alternates: { canonical: "/community" },
+  ...pageSocialMetadata({
+    title: "Community · Pipr",
+    description,
+    path: "/community",
+  }),
+};
 
 export default function CommunityPage() {
   return (

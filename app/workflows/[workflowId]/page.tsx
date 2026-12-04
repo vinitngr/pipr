@@ -7,6 +7,7 @@ import { DeferredWorkflowPage } from "@/components/workflows/DeferredWorkflowPag
 import { Icon } from "@/lib/icons";
 import { LinkButton } from "@/components/ui/link-button";
 import { StarButton } from "@/components/tools/StarButton";
+import { breadcrumbJsonLd, pageSocialMetadata } from "@/lib/seo";
 
 interface PageProps {
   params: Promise<{ workflowId: string }>;
@@ -17,8 +18,19 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { workflowId } = await params;
   const workflow = getWorkflow(workflowId);
-  if (!workflow) return { title: "Workflow not found" };
-  return { title: workflow.name, description: workflow.desc };
+  if (!workflow)
+    return { title: "Workflow not found", robots: { index: false } };
+  const path = `/workflows/${encodeURIComponent(workflowId)}`;
+  return {
+    title: workflow.name,
+    description: workflow.desc,
+    alternates: { canonical: path },
+    ...pageSocialMetadata({
+      title: `${workflow.name} · Pipr`,
+      description: workflow.desc,
+      path,
+    }),
+  };
 }
 
 export default async function WorkflowPage({ params }: PageProps) {
@@ -26,9 +38,19 @@ export default async function WorkflowPage({ params }: PageProps) {
   const workflow = getWorkflow(workflowId);
   if (!workflow) return <DeferredWorkflowPage workflowId={workflowId} />;
   const manifest = workflowManifest(workflow);
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Workflows", path: "/workflows" },
+    { name: workflow.name, path: `/workflows/${encodeURIComponent(workflowId)}` },
+  ]);
 
   return (
     <div className="flex flex-col">
+      <script
+        type="application/ld+json"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
+      />
       <header className="sticky top-0 z-10 border-b border-border bg-background/90 px-4 py-2.5 backdrop-blur supports-[backdrop-filter]:bg-background/75 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3">
           <LinkButton
