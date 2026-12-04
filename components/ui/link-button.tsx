@@ -6,6 +6,7 @@ import Link from "next/link";
 const VARIANTS = {
   default:
     "bg-primary text-primary-foreground hover:bg-primary/80",
+  run: "rounded-full border border-[#1D4ED8] bg-[#2563EB] text-white font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_1px_3px_rgba(37,99,235,0.3)] hover:bg-[#1D4ED8] active:bg-[#1E40AF] focus-visible:ring-[#2563EB]/60",
   outline:
     "border border-border bg-background hover:bg-muted hover:text-foreground",
   ghost:

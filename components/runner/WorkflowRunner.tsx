@@ -435,6 +435,7 @@ export function WorkflowRunner({
               type="button"
               variant="outline"
               size="lg"
+              className="rounded-full"
               disabled={running}
               onClick={() => {
                 setValues(defaultValues);

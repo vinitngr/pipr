@@ -124,7 +124,7 @@ export default function HomePage() {
                 <Wrench />
                 {t("home.browseTools")}
               </LinkButton>
-              <LinkButton href="/workflows/new/edit" variant="outline" size="lg">
+              <LinkButton href="/workflows/new/edit" variant="run" size="lg">
                 <Plus />
                 {t("home.newWorkflow")}
               </LinkButton>

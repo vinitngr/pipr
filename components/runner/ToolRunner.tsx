@@ -417,6 +417,7 @@ export function ToolRunner({
                 type="button"
                 variant="outline"
                 size="lg"
+                className="rounded-full"
                 disabled={running}
                 onClick={() => {
                   setParams(paramDefaults);

@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   Monitor,
   Moon,
+  MoreHorizontal,
   PanelLeft,
   Search,
   Settings,
@@ -23,15 +24,18 @@ import {
   Workflow,
   ChevronDown,
   ChevronRight,
+  Plus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/lib/icons";
@@ -224,6 +228,12 @@ function SidebarContent({
 
   const ThemeIcon =
     !mounted || theme === "system" ? Monitor : resolvedTheme === "dark" ? Moon : Sun;
+  const themeLabel =
+    !mounted || theme === "system"
+      ? t("settings.system")
+      : resolvedTheme === "dark"
+        ? t("settings.dark")
+        : t("settings.light");
 
   return (
     <>
@@ -244,58 +254,69 @@ function SidebarContent({
         </span>
       </div>
 
-      {/* Quick actions — all four share the row; labels only where there's room. */}
+      {/* Quick actions — the workflow button owns the row; appearance,
+          language and settings collapse into the 3-dot menu. */}
       <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-2.5">
-        <Button
-          variant="outline"
+        <LinkButton
+          href="/workflows/new/edit"
+          variant="run"
           size="sm"
-          className="flex-1 justify-center"
-          aria-label="Toggle theme"
-          title="Toggle theme"
-          onClick={() =>
-            setTheme(resolvedTheme === "dark" ? "light" : "dark")
-          }
+          className="min-w-0 flex-1"
+          aria-label={t("home.newWorkflow")}
         >
-          <ThemeIcon className="size-3.5" />
-        </Button>
+          <Plus className="size-3.5" />
+          <span className="truncate">{t("home.newWorkflow")}</span>
+        </LinkButton>
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label={t("settings.language")}
-            title={t("settings.language")}
-            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+            aria-label="More options"
+            title="More options"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-input bg-background text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <Languages className="size-3.5" />
-            <span className="uppercase">{preferences.locale}</span>
+            <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-36">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{t("settings.language")}</DropdownMenuLabel>
-              {LOCALES.map((locale) => (
-                <DropdownMenuItem
-                  key={locale.id}
-                  onClick={() => update({ locale: locale.id })}
-                  className="justify-between gap-2"
-                >
-                  {locale.label}
-                  {preferences.locale === locale.id ? (
-                    <Check className="size-3.5" />
-                  ) : null}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
+          <DropdownMenuContent align="end" className="min-w-44">
+            <DropdownMenuItem
+              onClick={() =>
+                setTheme(resolvedTheme === "dark" ? "light" : "dark")
+              }
+            >
+              <ThemeIcon className="size-3.5" />
+              {t("settings.appearance")}
+              <span className="ml-auto text-xs text-muted-foreground">
+                {themeLabel}
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Languages className="size-3.5" />
+                {t("settings.language")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="min-w-36">
+                {LOCALES.map((locale) => (
+                  <DropdownMenuItem
+                    key={locale.id}
+                    onClick={() => update({ locale: locale.id })}
+                    className="justify-between gap-2"
+                  >
+                    {locale.label}
+                    {preferences.locale === locale.id ? (
+                      <Check className="size-3.5" />
+                    ) : null}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => (window.location.href = "/settings")}
+            >
+              <Settings className="size-3.5" />
+              {t("settings.title")}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1 justify-center"
-          aria-label="Settings"
-          title="Settings"
-          onClick={() => (window.location.href = "/settings")}
-        >
-          <Settings className="size-3.5" />
-        </Button>
-        {communityEnabled ? <AuthButton expand /> : null}
+        {communityEnabled ? <AuthButton /> : null}
       </div>
 
       {/* Search */}
