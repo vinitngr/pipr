@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 import {
+  Check,
   Clock,
   Compass,
   Files,
@@ -13,7 +14,6 @@ import {
   Monitor,
   Moon,
   PanelLeft,
-  Plus,
   Search,
   Settings,
   Sparkles,
@@ -21,23 +21,28 @@ import {
   Star,
   Sun,
   Workflow,
-  X,
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/lib/icons";
 import { listManifests } from "@/lib/tools/registry";
-import { CATEGORIES } from "@/lib/tools/categories";
 import type { ToolManifest } from "@/lib/tools/types";
 import { useSavedContext } from "@/components/providers/SavedProvider";
 import { usePreferences } from "@/lib/hooks/usePreferences";
 import { LOCALES } from "@/lib/i18n/locales";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { LinkButton } from "@/components/ui/link-button";
 import { PiprLogo } from "@/components/layout/PiprLogo";
 import { AuthButton } from "@/components/community/AuthButton";
 import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
@@ -254,19 +259,33 @@ function SidebarContent({
         >
           <ThemeIcon className="size-3.5" />
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex-1 justify-center gap-1.5"
-          aria-label="Language"
-          title="Switch language"
-          onClick={() =>
-            update({ locale: preferences.locale === "en" ? "hi" : "en" })
-          }
-        >
-          <Languages className="size-3.5" />
-          <span className="text-xs uppercase">{preferences.locale}</span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={t("settings.language")}
+            title={t("settings.language")}
+            className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-input bg-background px-2 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
+            <Languages className="size-3.5" />
+            <span className="uppercase">{preferences.locale}</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="min-w-36">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{t("settings.language")}</DropdownMenuLabel>
+              {LOCALES.map((locale) => (
+                <DropdownMenuItem
+                  key={locale.id}
+                  onClick={() => update({ locale: locale.id })}
+                  className="justify-between gap-2"
+                >
+                  {locale.label}
+                  {preferences.locale === locale.id ? (
+                    <Check className="size-3.5" />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button
           variant="outline"
           size="sm"

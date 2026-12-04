@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useSecrets } from "@/lib/hooks/useSecrets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface RequiredSecret {
@@ -19,6 +20,7 @@ export interface RequiredSecret {
  * localStorage only — they are never part of the workflow JSON.
  */
 export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
+  const { t } = useI18n();
   const { has, set, remove, ready } = useSecrets();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -29,7 +31,7 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
     if (!value) return;
     set(name, value);
     setDrafts((prev) => ({ ...prev, [name]: "" }));
-    toast.success(`Saved “${name}” in this browser`);
+    toast.success(t("runner.savedSecret", { name }));
   };
 
   return (
@@ -37,20 +39,19 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
         <KeyRound className="size-3.5 text-muted-foreground" />
         <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-          Secrets
+          {t("runner.secrets")}
         </h3>
         <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-          {secrets.length} required
+          {t("runner.required", { count: secrets.length })}
         </span>
         <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5" />
-          Local only
+          {t("runner.localOnly")}
         </span>
       </header>
 
       <p className="border-b border-border/70 bg-muted/20 px-4 py-2 text-[11px] leading-4 text-muted-foreground">
-        Stored only in this browser (localStorage) — never uploaded, never saved
-        inside the workflow file.
+        {t("runner.secretsDesc")}
       </p>
 
       <ul className="divide-y divide-border/70">
@@ -75,7 +76,7 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
                   )}
                 >
                   {stored ? <Check className="size-3" /> : null}
-                  {stored ? "Set" : "Needed"}
+                  {stored ? t("runner.secretSet") : t("runner.secretNeeded")}
                 </span>
               </div>
               {secret.help ? (
@@ -87,7 +88,9 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
                 <Input
                   type="password"
                   autoComplete="off"
-                  placeholder={stored ? "Replace stored value…" : "Paste value…"}
+                  placeholder={
+                    stored ? t("runner.secretReplace") : t("runner.secretPaste")
+                  }
                   value={draft}
                   onChange={(event) =>
                     setDrafts((prev) => ({
@@ -106,7 +109,7 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
                   onClick={() => save(secret.name)}
                   disabled={!draft.trim()}
                 >
-                  Save
+                  {t("runner.save")}
                 </Button>
                 {stored ? (
                   <Button
@@ -115,7 +118,7 @@ export function SecretsPanel({ secrets }: { secrets: RequiredSecret[] }) {
                     size="sm"
                     onClick={() => {
                       remove(secret.name);
-                      toast.success(`Removed “${secret.name}”`);
+                      toast.success(t("runner.removedSecret", { name: secret.name }));
                     }}
                   >
                     <Trash2 />

@@ -18,6 +18,7 @@ interface I18nContextValue {
   tToolName: (id: string, fallback: string) => string;
   tToolDesc: (id: string, fallback: string) => string;
   tCategory: (categoryId: string, fallback: string) => string;
+  tLabel: (label: string) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -54,6 +55,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [dictionary]
   );
 
+  const tLabel = useCallback(
+    (label: string) => dictionary[`label.${label}`] ?? label,
+    [dictionary]
+  );
+
   const value = useMemo(
     () => ({
       locale,
@@ -62,8 +68,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       tToolName,
       tToolDesc,
       tCategory,
+      tLabel,
     }),
-    [locale, t, tToolName, tToolDesc, tCategory, update]
+    [locale, t, tToolName, tToolDesc, tCategory, tLabel, update]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

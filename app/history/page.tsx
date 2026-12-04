@@ -21,8 +21,8 @@ export default function HistoryPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="History"
-        description="The last 300 runs on this device."
+        title={t("history.title")}
+        description={t("history.subtitle")}
         actions={
           <div className="flex items-center gap-1">
             {(["all", "success", "failed"] as const).map((value) => (
@@ -33,7 +33,11 @@ export default function HistoryPage() {
                 size="xs"
                 onClick={() => setFilter(value)}
               >
-                {value}
+                {value === "all"
+                  ? t("history.filterAll")
+                  : value === "success"
+                    ? t("history.filterSuccess")
+                    : t("history.filterFailed")}
               </Button>
             ))}
             <Button
@@ -44,7 +48,7 @@ export default function HistoryPage() {
               disabled={!runs.length}
             >
               <Trash2 />
-              Clear
+              {t("history.clear")}
             </Button>
           </div>
         }
@@ -53,8 +57,8 @@ export default function HistoryPage() {
       {visible.length === 0 ? (
         <EmptyState
           icon={CircleCheck}
-          title="No runs yet"
-          description="Run a tool or workflow to start logging."
+          title={t("history.emptyTitle")}
+          description={t("history.emptyDesc")}
         />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">

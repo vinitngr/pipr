@@ -72,7 +72,12 @@ export function FileInput({
     for (const file of Array.from(selected)) {
       const stored = await fileToStored(file);
       if (!fileMatchesPort(stored, port.type)) {
-        setError(`${file.name} isn't a ${portTypeLabel(port.type)} file`);
+        setError(
+          t("runner.wrongType", {
+            name: file.name,
+            type: portTypeLabel(port.type),
+          })
+        );
         continue;
       }
       added.push(storedToValue(stored));
@@ -94,8 +99,8 @@ export function FileInput({
   const compatibleFiles = files.filter((file) => fileMatchesPort(file, port.type));
   const label = portTypeLabel(port.type);
   const placeholder = list
-    ? "Drop files here or click to browse"
-    : "Drop a file here or click to browse";
+    ? t("runner.dropFiles")
+    : t("runner.dropFile");
 
   return (
     <div className="space-y-2.5">
@@ -135,7 +140,7 @@ export function FileInput({
           <span className="text-sm font-medium">{placeholder}</span>
           <span className="text-xs text-muted-foreground">
             {label}
-            {list ? " · multiple files supported" : ""}
+            {list ? ` · ${t("runner.multipleFiles")}` : ""}
           </span>
         </span>
         <span className="hidden shrink-0 items-center rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground shadow-sm transition-colors group-hover:bg-accent sm:inline-flex">
@@ -169,7 +174,7 @@ export function FileInput({
             }}
           >
             <SelectTrigger className="h-10 w-full rounded-lg bg-background text-sm">
-              <SelectValue placeholder="Choose from saved Files…" />
+              <SelectValue placeholder={t("runner.chooseFile")} />
             </SelectTrigger>
             <SelectContent>
               {compatibleFiles.map((file) => (
@@ -242,7 +247,7 @@ export function FileInput({
                       variant="ghost"
                       size="icon-xs"
                       disabled={disabled || index === 0}
-                      aria-label="Move up"
+                      aria-label={t("tools.moveUp")}
                       onClick={() => moveItem(index, index - 1)}
                     >
                       <ChevronUp />
@@ -252,7 +257,7 @@ export function FileInput({
                       variant="ghost"
                       size="icon-xs"
                       disabled={disabled || index === items.length - 1}
-                      aria-label="Move down"
+                      aria-label={t("tools.moveDown")}
                       onClick={() => moveItem(index, index + 1)}
                     >
                       <ChevronDown />
@@ -264,7 +269,7 @@ export function FileInput({
                   variant="ghost"
                   size="icon-xs"
                   disabled={disabled}
-                  aria-label="Remove"
+                  aria-label={t("tools.remove")}
                   onClick={() => emit(items.filter((_, i) => i !== index))}
                 >
                   <X />

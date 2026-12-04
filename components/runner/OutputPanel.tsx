@@ -132,7 +132,7 @@ function FileRow({
             aria-pressed={showPreview}
           >
             {showPreview ? <EyeOff /> : <Eye />}
-            {showPreview ? "Hide" : "Preview"}
+            {showPreview ? t("common.hide") : t("common.preview")}
           </Button>
         ) : null}
         {canPreview ? (
@@ -268,13 +268,13 @@ export function LiveHtmlPreview({
           <TabButton
             active={view === "preview"}
             onClick={() => setView("preview")}
-            label={`${title} Preview`}
+            label={`${title} ${t("common.preview")}`}
           />
           <TabButton
             active={view === "source"}
             onClick={() => setView("source")}
             icon={<Code2 className="size-3.5" />}
-            label="HTML Source"
+            label={t("runner.htmlSource")}
           />
         </div>
         <Button
@@ -287,7 +287,7 @@ export function LiveHtmlPreview({
           }}
         >
           <Copy />
-          Copy HTML
+          {t("runner.copyHtml")}
         </Button>
       </header>
       {view === "preview" ? (

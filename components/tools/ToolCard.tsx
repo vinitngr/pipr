@@ -57,7 +57,7 @@ export function ToolCard({
   id: string;
   compact?: boolean;
 }) {
-  const { t, tToolName, tToolDesc, tCategory } = useI18n();
+  const { t, tToolName, tToolDesc, tCategory, tLabel } = useI18n();
   const manifest = useMemo(() => getManifest(id), [id]);
   if (!manifest) return null;
   const ports = manifestPorts(manifest);
@@ -103,7 +103,7 @@ export function ToolCard({
                 accent.badge
               )}
             >
-              {manifest.kind === "workflow" ? "Flow" : categoryLabel}
+              {manifest.kind === "workflow" ? t("common.flow") : categoryLabel}
             </span>
           </div>
           <p
@@ -130,7 +130,7 @@ export function ToolCard({
               className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-0.5 text-[11px] font-medium leading-4"
             >
               <span className={`size-2 rounded-full ${portDot(port.type)}`} />
-              <span className="text-foreground/80">{port.label}</span>
+              <span className="text-foreground/80">{tLabel(port.label)}</span>
             </span>
           ))}
           {visibleInputs.length > 2 ? (

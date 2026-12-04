@@ -8,8 +8,10 @@ import { ToolCard } from "@/components/tools/ToolCard";
 import { Button } from "@/components/ui/button";
 import { useSavedContext } from "@/components/providers/SavedProvider";
 import { listManifests } from "@/lib/tools/registry";
+import { useI18n } from "@/lib/i18n";
 
 export default function SavedPage() {
+  const { t } = useI18n();
   const { items, clear } = useSavedContext();
   const [filter, setFilter] = useState<"all" | "tool" | "workflow">("all");
 
@@ -24,8 +26,8 @@ export default function SavedPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Saved"
-        description="Starred tools and workflows, stored locally for now."
+        title={t("saved.title")}
+        description={t("saved.subtitle")}
         actions={
           <div className="flex items-center gap-1">
             {(["all", "tool", "workflow"] as const).map((value) => (
@@ -36,7 +38,11 @@ export default function SavedPage() {
                 size="xs"
                 onClick={() => setFilter(value)}
               >
-                {value}
+                {value === "all"
+                  ? t("saved.filterAll")
+                  : value === "tool"
+                    ? t("saved.filterTools")
+                    : t("saved.filterWorkflows")}
               </Button>
             ))}
             <Button
@@ -46,7 +52,7 @@ export default function SavedPage() {
               onClick={() => void clear()}
               disabled={!items.length}
             >
-              Clear
+              {t("saved.clear")}
             </Button>
           </div>
         }
@@ -55,8 +61,8 @@ export default function SavedPage() {
       {ids.length === 0 ? (
         <EmptyState
           icon={Sparkles}
-          title="Nothing saved yet"
-          description="Tap the star icon on a tool or workflow."
+          title={t("saved.emptyTitle")}
+          description={t("saved.emptyDesc")}
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

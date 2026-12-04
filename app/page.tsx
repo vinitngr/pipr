@@ -111,7 +111,7 @@ export default function HomePage() {
           <div className="max-w-2xl">
             <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-3 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur">
               <span className="size-2 rounded-full bg-[#FF6B6B]" />
-              Local-first PDF &amp; workflow studio
+              {t("home.heroBadge")}
             </span>
             <h1 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-[2.6rem]">
               {t("home.title")}
@@ -166,13 +166,16 @@ export default function HomePage() {
         ) : (
           <EmptyState
             icon={Sparkles}
-            title="Pin a tool or workflow"
-            description="Tap the star icon on any card to keep it here."
+            title={t("home.pinTitle")}
+            description={t("home.pinDesc")}
           />
         )}
       </Section>
 
-      <Section title="Recently used" action={{ href: "/history", label: "History" }}>
+      <Section
+        title={t("home.recentlyUsed")}
+        action={{ href: "/history", label: t("home.history") }}
+      >
         {recentTools.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recentTools.map((m) => (
@@ -182,13 +185,16 @@ export default function HomePage() {
         ) : (
           <EmptyState
             icon={Clock}
-            title="Nothing yet"
-            description="Run a tool or workflow and it shows up here."
+            title={t("home.nothingTitle")}
+            description={t("home.nothingDesc")}
           />
         )}
       </Section>
 
-      <Section title="Popular PDF tools" action={{ href: "/tools", label: "All tools" }}>
+      <Section
+        title={t("home.popularTitle")}
+        action={{ href: "/tools", label: t("home.allTools") }}
+      >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((m) => (
             <ToolCard key={m.id} id={m.id} />
@@ -197,8 +203,8 @@ export default function HomePage() {
       </Section>
 
       <Section
-        title="Built-in workflows"
-        action={{ href: "/workflows", label: "All workflows" }}
+        title={t("home.builtinTitle")}
+        action={{ href: "/workflows", label: t("home.allWorkflows") }}
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {builtinWorkflows.map((m) => (

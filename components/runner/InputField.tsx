@@ -28,7 +28,7 @@ export function InputField({
   onChange: (value: Value) => void;
   disabled?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, tLabel } = useI18n();
   const base = baseType(port.type);
   const list = isListPort(port.type);
   const binary = isBinaryPort(port.type);
@@ -91,7 +91,7 @@ export function InputField({
         disabled={disabled}
         placeholder={
           list
-            ? "One value per line"
+            ? t("runner.oneValuePerLine")
             : base === "json"
               ? '{ "key": "value" }'
               : undefined
@@ -118,7 +118,7 @@ export function InputField({
   return (
     <div className={cn("space-y-1.5", fullWidth && "sm:col-span-full")}>
       <div className="flex items-baseline justify-between gap-2">
-        <Label className="text-[13px] font-medium">{port.label}</Label>
+        <Label className="text-[13px] font-medium">{tLabel(port.label)}</Label>
         {port.optional ? (
           <span className="text-[11px] text-muted-foreground/70">
             {t("common.optional")}

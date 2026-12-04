@@ -69,7 +69,7 @@ export function ToolRunner({
   compact = false,
   hideHeader = false,
 }: ToolRunnerProps) {
-  const { t } = useI18n();
+  const { t, tToolName, tToolDesc } = useI18n();
   const { preferences } = usePreferences();
   const { files, add: addFile } = useFiles();
   const { add: addRun } = useRuns();
@@ -296,7 +296,7 @@ export function ToolRunner({
         <header className="flex flex-col gap-1.5">
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold tracking-tight">
-              {manifest.name}
+              {tToolName(manifest.id, manifest.name)}
             </h2>
             <button
               type="button"
@@ -312,7 +312,7 @@ export function ToolRunner({
                   manifest.id
                 ) && "text-warning"
               )}
-              aria-label="Star"
+              aria-label={t("common.star")}
             >
               <Star
                 className={cn(
@@ -326,7 +326,7 @@ export function ToolRunner({
             </button>
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {manifest.description}
+            {tToolDesc(manifest.id, manifest.description)}
           </p>
         </header>
       ) : null}
@@ -339,8 +339,12 @@ export function ToolRunner({
                 {t("tools.inputs")}
               </h3>
               <span className="font-mono text-[11px] text-muted-foreground">
-                {nonParamInputs.length + visibleParams.length} field
-                {nonParamInputs.length + visibleParams.length === 1 ? "" : "s"}
+                {nonParamInputs.length + visibleParams.length}{" "}
+                {t(
+                  nonParamInputs.length + visibleParams.length === 1
+                    ? "common.field"
+                    : "common.fields"
+                )}
               </span>
             </header>
             {nonParamInputs.length || visibleParams.length ? (
@@ -367,7 +371,7 @@ export function ToolRunner({
               </div>
             ) : (
               <p className="px-4 py-5 text-sm text-muted-foreground">
-                Nothing to fill in — just run it.
+                {t("runner.nothingToFill")}
               </p>
             )}
           </section>
@@ -376,7 +380,7 @@ export function ToolRunner({
             <section className="overflow-hidden rounded-lg bg-muted/40">
               <header className="flex items-center justify-between gap-2 border-b border-border/40 px-4 py-2.5">
                 <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Pick pages
+                  {t("runner.pickPages")}
                 </h3>
                 <span className="font-mono text-[11px] uppercase text-muted-foreground">
                   {(pagePickerConfig?.mode as PagePickerMode) ?? "include"}
@@ -421,11 +425,11 @@ export function ToolRunner({
                   } catch {
                     // ignore
                   }
-                  toast.success("Options reset to defaults");
+                  toast.success(t("runner.optionsReset"));
                 }}
               >
                 <RotateCcw className="size-4" />
-                Reset
+                {t("runner.reset")}
               </Button>
             ) : null}
             {elapsed !== null ? (
@@ -436,7 +440,7 @@ export function ToolRunner({
             {autosaved.length ? (
               <span className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs text-muted-foreground">
                 <Save className="size-3" />
-                {autosaved.length} saved
+                {t("runner.autoSaved", { count: autosaved.length })}
               </span>
             ) : null}
           </div>
@@ -460,9 +464,11 @@ export function ToolRunner({
                 <FileOutput className="size-5" />
               </span>
               <div className="space-y-1.5">
-                <p className="text-sm font-medium text-foreground">Output appears here</p>
+                <p className="text-sm font-medium text-foreground">
+                  {t("runner.outputHere")}
+                </p>
                 <p className="mx-auto max-w-[280px] text-xs leading-5 text-muted-foreground">
-                  Run the tool to see your result. Files are processed on your device and never uploaded.
+                  {t("runner.outputHereDesc")}
                 </p>
               </div>
             </section>
@@ -470,7 +476,7 @@ export function ToolRunner({
 
           {files.length && preferences.autosaveOutputs ? (
             <p className="text-xs text-muted-foreground">
-              Auto-saved outputs also appear in <a href="/files" className="underline">Files</a>.
+              {t("runner.autoSavedNote")}
             </p>
           ) : null}
         </div>

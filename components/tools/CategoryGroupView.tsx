@@ -84,7 +84,7 @@ export function CategoryGroupView({ categoryId }: { categoryId: string }) {
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <Clock className="size-4 text-muted-foreground" />
-            Recently used
+            {t("tools.recentlyUsed")}
           </h2>
           <ToolGrid ids={recentIds} compact />
         </section>
@@ -94,7 +94,7 @@ export function CategoryGroupView({ categoryId }: { categoryId: string }) {
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <Star className="size-4 text-warning" />
-            Starred
+            {t("tools.starred")}
           </h2>
           <ToolGrid ids={starredIds} compact />
         </section>
@@ -104,7 +104,7 @@ export function CategoryGroupView({ categoryId }: { categoryId: string }) {
         <section className="space-y-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <Sparkles className="size-4 text-rose-500" />
-            Featured
+            {t("tools.featured")}
           </h2>
           <ToolGrid ids={featured.map((t) => t.id)} />
         </section>
@@ -113,7 +113,9 @@ export function CategoryGroupView({ categoryId }: { categoryId: string }) {
       {rest.length ? (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold tracking-tight">
-            More {categoryInfo?.label ?? categoryId} tools
+            {t("tools.more", {
+              category: tCategory(categoryId, categoryInfo?.label ?? categoryId),
+            })}
           </h2>
           <ToolGrid ids={rest.map((t) => t.id)} compact />
         </section>

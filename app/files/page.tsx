@@ -30,8 +30,8 @@ export default function FilesPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Files"
-        description="Auto-saved outputs and uploads live here, in this browser."
+        title={t("files.title")}
+        description={t("files.subtitle")}
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -41,7 +41,7 @@ export default function FilesPage() {
               onClick={() => inputRef.current?.click()}
             >
               <Upload />
-              Upload
+              {t("files.upload")}
             </Button>
             <Button
               type="button"
@@ -51,7 +51,7 @@ export default function FilesPage() {
               disabled={!files.length}
             >
               <Trash2 />
-              Clear
+              {t("files.clear")}
             </Button>
             <input
               ref={inputRef}
@@ -70,15 +70,19 @@ export default function FilesPage() {
       {files.length === 0 ? (
         <EmptyState
           icon={FolderOpen}
-          title="No files yet"
-          description="Upload a PDF or run a tool to start collecting outputs."
+          title={t("files.emptyTitle")}
+          description={t("files.emptyDesc")}
         />
       ) : (
         <div className="space-y-6">
           {grouped.map(([kind, list]) => (
             <section key={kind}>
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {kind === "pdf" ? "PDFs" : kind === "image" ? "Images" : "Files"}
+                {kind === "pdf"
+                  ? t("files.groupPdfs")
+                  : kind === "image"
+                    ? t("files.groupImages")
+                    : t("files.groupFiles")}
                 <span className="ml-2 rounded bg-muted px-1 font-mono text-[10px]">{list.length}</span>
               </h2>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
@@ -102,7 +106,7 @@ export default function FilesPage() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => openBytes(file.bytes, file.mime)}
-                        aria-label="Open"
+                        aria-label={t("files.open")}
                       >
                         <ExternalLink />
                       </Button>
@@ -111,7 +115,7 @@ export default function FilesPage() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => downloadBytes(file.bytes, file.name, file.mime)}
-                        aria-label="Download"
+                        aria-label={t("files.download")}
                       >
                         <Download />
                       </Button>
@@ -120,7 +124,7 @@ export default function FilesPage() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => void remove(file.id)}
-                        aria-label="Remove"
+                        aria-label={t("files.remove")}
                       >
                         <Trash2 />
                       </Button>

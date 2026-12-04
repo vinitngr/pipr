@@ -191,7 +191,7 @@ export type AccentName =
   | "violet"
   | "rose"
   | "amber";
-export type Locale = "en" | "hi";
+export type Locale = "en" | "hi" | "zh";
 
 export interface Preferences {
   theme: ThemeMode;
@@ -206,7 +206,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: "system",
   accent: "neutral",
-  locale: "en",
+  locale: "hi",
   autosaveOutputs: true,
   autoSaveDrafts: true,
   compactCards: false,

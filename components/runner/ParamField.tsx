@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const MONO_KEYS = new Set([
   "json",
@@ -52,6 +53,7 @@ export function ParamField({
   /** Render a mono micro-label (e.g. "HTML · FILENAME") instead of the friendly label. */
   metaLabel?: string;
 }) {
+  const { t, tLabel } = useI18n();
   const id = `${idPrefix}-${param.key}`;
   const mono = MONO_KEYS.has(param.key) || param.type === "textarea" || param.type === "number";
 
@@ -61,7 +63,7 @@ export function ParamField({
         {metaLabel ? <NodeParamLabel text={metaLabel} /> : null}
         <div className="flex h-10 items-center justify-between gap-3 rounded-md border border-input bg-background/40 px-3 dark:bg-input/10">
           <Label htmlFor={id} className="cursor-pointer text-[13px] font-normal">
-            {param.label}
+            {tLabel(param.label)}
           </Label>
           <Switch
             id={id}
@@ -86,7 +88,7 @@ export function ParamField({
         {metaLabel ? <NodeParamLabel text={metaLabel} /> : null}
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor={id} className={cn(metaLabel && "sr-only", "text-[13px] font-medium")}>
-            {param.label}
+            {tLabel(param.label)}
           </Label>
           <span className="rounded-md border border-border bg-background px-2 py-0.5 font-mono text-xs text-foreground">
             {String(value ?? min)}
@@ -123,7 +125,7 @@ export function ParamField({
         disabled={disabled}
       >
         <SelectTrigger id={id} className="h-10 w-full rounded-md bg-background dark:bg-input/20">
-          <SelectValue placeholder="Choose…" />
+          <SelectValue placeholder={t("runner.choose")} />
         </SelectTrigger>
         <SelectContent>
           {(param.options ?? []).map((option) => (
@@ -202,7 +204,7 @@ export function ParamField({
         <NodeParamLabel text={metaLabel} />
       ) : param.label ? (
         <Label htmlFor={id} className="text-[13px] font-medium">
-          {param.label}
+          {tLabel(param.label)}
         </Label>
       ) : null}
       {control}

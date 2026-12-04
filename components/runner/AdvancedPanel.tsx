@@ -10,6 +10,7 @@ import type { ParamDef, ParamValue, StoredWorkflow } from "@/lib/types";
 import { getManifest, getNodeDefinition } from "@/lib/tools/registry";
 import { ParamField } from "@/components/runner/ParamField";
 import { Icon } from "@/lib/icons";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface Field {
@@ -24,6 +25,7 @@ interface Group {
 
 interface NodeGroup {
   nodeId: string;
+  manifestId: string;
   manifestName: string;
   icon: string;
   fields: Field[];
@@ -97,6 +99,7 @@ function buildNodeGroups(
 
     out.push({
       nodeId: id,
+      manifestId: manifest.id,
       manifestName: manifest.name,
       icon: manifest.icon,
       fields,
@@ -121,6 +124,7 @@ export function AdvancedPanel({
     workflow,
     nodeOverrides,
   ]);
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [openNodes, setOpenNodes] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(groups.map((g) => [g.nodeId, true]))
@@ -137,9 +141,9 @@ export function AdvancedPanel({
         aria-expanded={open}
       >
         <SlidersHorizontal className="size-3.5 text-muted-foreground" />
-        <span className="text-[12px] font-semibold">Advanced parameters</span>
+        <span className="text-[12px] font-semibold">{t("runner.advancedParams")}</span>
         <span className="ml-auto font-mono text-[10px] text-muted-foreground">
-          {groups.length} node{groups.length === 1 ? "" : "s"}
+          {groups.length} {t(groups.length === 1 ? "runner.node" : "common.nodes")}
         </span>
         {open ? (
           <ChevronUp className="size-3.5 text-muted-foreground" />
@@ -184,6 +188,7 @@ function NodeGroupCard({
   onChange: (nodeId: string, key: string, value: ParamValue) => void;
   disabled?: boolean;
 }) {
+  const { t, tToolName } = useI18n();
   return (
     <div className="bg-muted/20">
       <button
@@ -193,9 +198,12 @@ function NodeGroupCard({
         className="flex w-full items-center gap-2 px-4 py-2 text-left transition-colors hover:bg-muted/40"
       >
         <Icon name={group.icon} className="size-3.5 text-muted-foreground" />
-        <span className="text-[13px] font-medium">{group.manifestName}</span>
+        <span className="text-[13px] font-medium">
+          {tToolName(group.manifestId, group.manifestName)}
+        </span>
         <span className="ml-auto font-mono text-[11px] text-muted-foreground">
-          {group.fields.length} param{group.fields.length === 1 ? "" : "s"}
+          {group.fields.length}{" "}
+          {t(group.fields.length === 1 ? "runner.param" : "runner.params")}
         </span>
         {open ? (
           <ChevronUp className="size-3.5 text-muted-foreground" />

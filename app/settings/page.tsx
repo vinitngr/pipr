@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { Database, Languages, Monitor, Moon, Palette, Settings, ShieldCheck, Sun, Trash2 } from "lucide-react";
+import { Database, Monitor, Moon, Palette, Settings, ShieldCheck, Sun, Trash2 } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/layout/PageContainer";
 import { Button } from "@/components/ui/button";
 import { usePreferences } from "@/lib/hooks/usePreferences";
@@ -15,14 +15,21 @@ import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
 import { SecretsSettings } from "@/components/settings/SecretsSettings";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { config } from "@/lib/config";
 import type { Locale, ThemeMode } from "@/lib/types";
 
-const THEMES: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
-  { id: "light", label: "Light", icon: Sun },
-  { id: "dark", label: "Dark", icon: Moon },
-  { id: "system", label: "System", icon: Monitor },
+const THEMES: { id: ThemeMode; key: string; icon: typeof Sun }[] = [
+  { id: "light", key: "settings.light", icon: Sun },
+  { id: "dark", key: "settings.dark", icon: Moon },
+  { id: "system", key: "settings.system", icon: Monitor },
 ];
 
 export default function SettingsPage() {
@@ -62,7 +69,7 @@ export default function SettingsPage() {
                   )}
                 >
                   <item.icon className="size-3.5" />
-                  {item.label}
+                  {t(item.key)}
                 </button>
               ))}
             </div>
@@ -97,11 +104,11 @@ export default function SettingsPage() {
       </section>
 
       <section className="mb-6 rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-3 text-sm font-semibold">History &amp; privacy</h2>
+        <h2 className="mb-3 text-sm font-semibold">{t("settings.historyPrivacy")}</h2>
         <div className="space-y-3">
           <SettingRow
-            label="Keep run history"
-            description="Record every tool and workflow run in History. Turn off and nothing is stored."
+            label={t("settings.keepHistory")}
+            description={t("settings.keepHistoryDesc")}
             checked={preferences.keepHistory}
             onChange={(value) => update({ keepHistory: value })}
           />
@@ -127,26 +134,27 @@ export default function SettingsPage() {
       </section>
 
       <section className="mb-6 rounded-lg border border-border bg-card p-4">
-        <h2 className="mb-3 text-sm font-semibold">{t("settings.language")}</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {LOCALES.map((locale) => (
-            <button
-              key={locale.id}
-              type="button"
-              onClick={() => update({ locale: locale.id as Locale })}
-              aria-pressed={preferences.locale === locale.id}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors",
-                preferences.locale === locale.id
-                  ? "border-foreground/20 bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-              )}
-            >
-              <Languages className="size-3.5" />
-              {locale.label}
-            </button>
-          ))}
-        </div>
+        <h2 className="mb-1 text-sm font-semibold">{t("settings.language")}</h2>
+        <p className="mb-3 text-[11px] text-muted-foreground">
+          {t("settings.languageDesc")}
+        </p>
+        <Select
+          value={preferences.locale}
+          onValueChange={(next) => {
+            if (next !== null) update({ locale: next as Locale });
+          }}
+        >
+          <SelectTrigger className="h-9 w-full sm:w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LOCALES.map((locale) => (
+              <SelectItem key={locale.id} value={locale.id}>
+                {locale.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </section>
 
       <SecretsSettings />
@@ -178,19 +186,19 @@ export default function SettingsPage() {
       <section className="rounded-lg border border-border bg-card p-4">
         <h2 className="mb-3 text-sm font-semibold">{t("settings.capabilities")}</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          Drivers selected by environment variables.
+          {t("settings.driversDesc")}
         </p>
         <dl className="grid gap-2 text-xs sm:grid-cols-3">
-          <Driver label="Storage" value={config.storage} />
-          <Driver label="Execution" value={config.execution} />
+          <Driver label={t("settings.storageLabel")} value={config.storage} />
+          <Driver label={t("settings.executionLabel")} value={config.execution} />
           <Driver
-            label="Community"
+            label={t("settings.communityLabel")}
             value={communityEnabled ? config.community : "off (COMMUNITY=off)"}
           />
         </dl>
         <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <ShieldCheck className="size-3.5" />
-          100% local-first. Nothing leaves your device.
+          {t("settings.localFirstNote")}
         </p>
       </section>
     </PageContainer>

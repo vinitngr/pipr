@@ -18,6 +18,7 @@ import { SquarePen } from "lucide-react";
 
 /** Static card for the visual PDF editor, pinned atop its category group. */
 function EditorBanner({ categoryId }: { categoryId: string }) {
+  const { t } = useI18n();
   if (categoryId !== "pdf") return null;
   return (
     <Link
@@ -30,25 +31,26 @@ function EditorBanner({ categoryId }: { categoryId: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="truncate text-[15px] font-semibold tracking-tight">PDF Editor</h3>
+            <h3 className="truncate text-[15px] font-semibold tracking-tight">
+              {t("tools.editorName")}
+            </h3>
             <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-rose-700 dark:text-rose-300">
-              Visual
+              {t("tools.editorBadge")}
             </span>
           </div>
           <p className="mt-1.5 line-clamp-3 text-[13.5px] leading-relaxed text-muted-foreground">
-            Reorder, rotate, delete and merge pages by hand, then annotate and sign — export
-            when it looks right.
+            {t("tools.editorDesc")}
           </p>
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-2 py-0.5 text-[11px] font-medium leading-4">
-            Pages · Thumbnails · Annotations
+            {t("tools.editorTags")}
           </span>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-          Open
+          {t("common.open")}
           <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
