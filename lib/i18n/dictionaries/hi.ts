@@ -65,6 +65,8 @@ export const hi: Partial<Dictionary> = {
   "common.field": "फ़ील्ड",
   "common.fields": "फ़ील्ड",
   "common.flow": "Flow",
+  "common.showMore": "और दिखाएँ",
+  "common.showLess": "कम दिखाएँ",
 
   "home.title": "फ़ाइल डालें। साफ़ PDF पाएँ।",
   "home.subtitle":
@@ -95,6 +97,13 @@ export const hi: Partial<Dictionary> = {
   "tools.subtitle":
     "हर टूल एक workflow node भी है। सब कुछ आपके browser में चलता है — फ़ाइलें कभी बाहर नहीं जातीं।",
   "tools.searchPlaceholder": "टूल्स खोजें…",
+  "search.title": "टूल्स और workflows खोजें",
+  "search.description": "कोई टूल या workflow ढूँढकर खोलें।",
+  "search.nodesTitle": "Node जोड़ें",
+  "search.nodesPlaceholder": "Nodes और workflows खोजें…",
+  "search.empty": "कोई टूल या workflow नहीं मिला।",
+  "search.noNodes": "कोई matching node नहीं।",
+  "search.hint": "↑↓ चुनें · ↵ खोलें · esc बंद",
   "tools.all": "सभी",
   "tools.empty": "आपकी खोज से कोई टूल नहीं मिला।",
   "tools.useInEditor": "Workflow में उपयोग करें",
@@ -270,6 +279,11 @@ export const hi: Partial<Dictionary> = {
   "settings.keepHistoryDesc":
     "हर टूल और workflow रन इतिहास में दर्ज करें। बंद करने पर कुछ भी सेव नहीं होगा।",
   "settings.local": "100% लोकल। कोई भी डेटा आपके डिवाइस से बाहर नहीं जाता।",
+  "editor.palette": "Palette",
+  "editor.searchNodes": "Nodes खोजें",
+  "editor.basics": "Basics",
+  "editor.noMatches": "कोई match नहीं।",
+
   "language.en": "English",
   "language.hi": "हिन्दी",
   "language.zh": "中文",

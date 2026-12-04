@@ -25,7 +25,6 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -46,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { PiprLogo } from "@/components/layout/PiprLogo";
 import { AuthButton } from "@/components/community/AuthButton";
 import { useCommunityEnabled } from "@/lib/hooks/useCommunity";
+import { CommandPalette } from "@/components/search/CommandPalette";
 
 const PRIMARY_NAV = [
   { href: "/", key: "nav.home", label: "Home", icon: Sparkles },
@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function Sidebar({ pathname }: { pathname: string }) {
-  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const { isSaved } = useSavedContext();
   const [open, setOpen] = useState<Record<string, boolean>>({
     pdf: true,
@@ -120,22 +120,11 @@ function Sidebar({ pathname }: { pathname: string }) {
   const manifests = useMemo(() => listManifests(), []);
 
   const grouped = useMemo(() => {
-    const needle = query.trim().toLowerCase();
     const map = new Map<string, ToolManifest[]>();
     for (const category of VISIBLE_CATEGORIES) map.set(category, []);
     map.set("workflows", []);
     for (const manifest of manifests) {
       if (manifest.hidden) continue;
-      if (needle) {
-        const haystack = [
-          manifest.name,
-          manifest.description,
-          ...(manifest.keywords ?? []),
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!haystack.includes(needle)) continue;
-      }
       const key =
         manifest.kind === "workflow" ? "workflows" : manifest.category;
       const list = map.get(key);
@@ -152,13 +141,23 @@ function Sidebar({ pathname }: { pathname: string }) {
       });
     }
     return [...map.entries()];
-  }, [manifests, query]);
+  }, [manifests]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const sidebarContent = (
     <SidebarContent
       pathname={pathname}
-      query={query}
-      setQuery={setQuery}
+      onSearch={() => setSearchOpen(true)}
       open={open}
       setOpen={setOpen}
       grouped={grouped}
@@ -186,22 +185,22 @@ function Sidebar({ pathname }: { pathname: string }) {
           </SheetContent>
         </Sheet>
       </div>
+
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </>
   );
 }
 
 function SidebarContent({
   pathname,
-  query,
-  setQuery,
+  onSearch,
   open,
   setOpen,
   grouped,
   isSaved,
 }: {
   pathname: string;
-  query: string;
-  setQuery: (value: string) => void;
+  onSearch: () => void;
   open: Record<string, boolean>;
   setOpen: (update: (prev: Record<string, boolean>) => Record<string, boolean>) => void;
   grouped: [string, ToolManifest[]][];
@@ -300,19 +299,25 @@ function SidebarContent({
       </div>
 
       {/* Search */}
-      <div className="relative shrink-0 px-3 py-2.5">
-        <Search className="pointer-events-none absolute left-[1.35rem] top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("tools.searchPlaceholder")}
-          className="h-9 rounded-md pl-9 text-sm"
-        />
+      <div className="shrink-0 px-3 py-2.5">
+        <button
+          type="button"
+          onClick={onSearch}
+          className="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm text-muted-foreground shadow-xs transition-colors hover:bg-accent/60 hover:text-foreground"
+        >
+          <Search className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">
+            {t("tools.searchPlaceholder")}
+          </span>
+          <kbd className="hidden shrink-0 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] text-muted-foreground sm:inline-block">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
       {/* Nav */}
       <nav
-        className="flex-1 overflow-y-auto px-2 pb-3"
+        className="scrollbar-thin flex-1 overflow-y-auto px-2 pb-3"
         aria-label="Navigation"
       >
         <ul className="space-y-0.5 pb-2">
@@ -389,7 +394,9 @@ function SidebarContent({
                     >
                       <SquarePen className="size-3" />
                     </span>
-                    <span className="min-w-0 flex-1 truncate">PDF Editor</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {t("tools.editorName")}
+                    </span>
                   </Link>
                 </li>
               ) : null}
@@ -443,9 +450,9 @@ function SidebarContent({
                 className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
               >
                 {expanded ? (
-                  <>Show less <ChevronDown className="size-3" /></>
+                  <>{t("common.showLess")} <ChevronDown className="size-3" /></>
                 ) : (
-                  <>Show more ({items.length - 4}) <ChevronRight className="size-3" /></>
+                  <>{t("common.showMore")} ({items.length - 4}) <ChevronRight className="size-3" /></>
                 )}
               </button>
             ) : null}

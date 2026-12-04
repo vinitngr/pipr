@@ -2,72 +2,40 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { listAllManifests } from "@/lib/tools/registry";
 import { CATEGORIES } from "@/lib/tools/categories";
+import { isBasicNode } from "@/lib/tools/palette";
+import { categoryStyle } from "@/lib/theme/category-colors";
 import type { ToolManifest } from "@/lib/tools/types";
 import { useLocalStorage } from "@/lib/hooks/useLocalStorage";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/lib/icons";
+import { CommandPalette } from "@/components/search/CommandPalette";
 
 interface Props {
   onPick: (manifest: ToolManifest) => void;
 }
 
 const OPEN_KEY = "pipr.editor.palette.open.v2";
-
-const BASIC_IDS = [
-  "io.input",
-  "io.output",
-  "io.secret",
-  "const.text",
-  "const.number",
-  "const.boolean",
-  "math.calculate",
-  "object.remap",
-  "json.stringify",
-  "json.parse",
-  "list.length",
-  "list.first",
-  "list.last",
-  "list.join",
-  "list.reverse",
-  "list.sort",
-  "text.trim",
-  "text.split",
-  "text.contains",
-  "text.lowercase",
-  "text.uppercase",
-  "date.now",
-  "date.format",
-  "code.js",
-  "api.request",
-  "convert.base64ToFile",
-  "convert.fileToBase64",
-];
+const VISIBLE_PER_GROUP = 5;
 
 export function WorkflowPalette({ onPick }: Props) {
+  const { t, tToolName, tCategory } = useI18n();
   const [open, setOpen] = useLocalStorage<Record<string, boolean>>(OPEN_KEY, {
     basics: true,
     pdf: false,
     generators: false,
     text: false,
     math: false,
+    security: false,
     files: false,
     workflows: true,
   });
-  const [query, setQuery] = useState("");
+  const [more, setMore] = useState<Record<string, boolean>>({});
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const manifests = useMemo(() => listAllManifests(), []);
-  const needle = query.trim().toLowerCase();
-
-  const matches = (manifest: ToolManifest) => {
-    if (!needle) return true;
-    return [manifest.name, manifest.description, manifest.category, ...(manifest.keywords ?? [])]
-      .join(" ")
-      .toLowerCase()
-      .includes(needle);
-  };
 
   const grouped = useMemo(() => {
     const map = new Map<string, ToolManifest[]>();
@@ -78,74 +46,109 @@ export function WorkflowPalette({ onPick }: Props) {
     }
     map.set("workflows", []);
     for (const manifest of manifests) {
-      if (!matches(manifest)) continue;
       let bucket: string;
       if (manifest.kind === "workflow") bucket = "workflows";
-      else if (manifest.hidden && BASIC_IDS.includes(manifest.id)) bucket = "basics";
+      else if (manifest.hidden && isBasicNode(manifest.id)) bucket = "basics";
       else if (manifest.hidden) continue; // other editor-only internals
       else bucket = manifest.category;
       const list = map.get(bucket);
       if (list) list.push(manifest);
     }
-    return [...map.entries()].filter(([, items]) => items.length > 0 || !needle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifests, needle]);
+    return [...map.entries()].filter(([, items]) => items.length > 0);
+  }, [manifests]);
+
+  const labelFor = (categoryId: string) =>
+    categoryId === "workflows"
+      ? t("common.workflows")
+      : categoryId === "basics"
+        ? t("editor.basics")
+        : tCategory(
+            categoryId,
+            CATEGORIES.find((category) => category.id === categoryId)?.label ??
+              categoryId
+          );
 
   return (
     <div className="flex h-full flex-col gap-2 overflow-hidden">
       <div className="border-b border-border px-3 pb-2 pt-3">
         <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Palette
+          {t("editor.palette")}
         </h2>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search nodes…"
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
-        <p className="mt-2 text-[10px] leading-3.5 text-muted-foreground">
-          Values typed on a node are used as-is. Wire a dot only when a value
-          should come from upstream. List inputs (File list, PDF list…) take
-          many wires — they gather everything connected.
-        </p>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="flex h-8 w-full items-center gap-2 rounded-md border border-input bg-background px-2 text-left text-xs text-muted-foreground shadow-xs transition-colors hover:bg-accent/60 hover:text-foreground"
+        >
+          <Search className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">
+            {t("search.nodesPlaceholder")}
+          </span>
+          <kbd className="rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px]">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-1 pb-3" aria-label="Palette">
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-1.5 pb-3" aria-label={t("editor.palette")}>
         {grouped.map(([categoryId, items]) => {
-          const info = CATEGORIES.find((c) => c.id === categoryId);
-          const label =
-            categoryId === "workflows"
-              ? "Workflows"
-              : categoryId === "basics"
-                ? "Basics"
-                : (info?.label ?? categoryId);
+          const style = categoryStyle(categoryId);
+          const expanded = !!more[categoryId];
+          const visible = expanded ? items : items.slice(0, VISIBLE_PER_GROUP);
           return (
             <Section
               key={categoryId}
-              label={label}
+              label={labelFor(categoryId)}
               open={!!open[categoryId]}
               onToggle={() =>
                 setOpen((prev) => ({ ...prev, [categoryId]: !prev[categoryId] }))
               }
               count={items.length}
+              tint={style.tint}
+              dot={style.dot}
+              expanded={expanded}
+              hiddenCount={
+                items.length > VISIBLE_PER_GROUP
+                  ? items.length - VISIBLE_PER_GROUP
+                  : 0
+              }
+              onMore={() =>
+                setMore((prev) => ({ ...prev, [categoryId]: !prev[categoryId] }))
+              }
             >
               {items.length ? (
                 <ul className="space-y-0.5">
-                  {items.map((manifest) => (
+                  {visible.map((manifest) => (
                     <li key={manifest.id}>
                       <button
                         type="button"
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData(
+                            "application/pipr-node",
+                            manifest.id
+                          );
+                          event.dataTransfer.effectAllowed = "copy";
+                        }}
                         onClick={() => onPick(manifest)}
-                        className={cn(
-                          "group flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-left text-xs transition-colors hover:border-foreground/15 hover:bg-accent/60"
-                        )}
+                        className="group flex w-full cursor-grab items-center gap-2 rounded-md border border-transparent px-1.5 py-1.5 text-left text-xs transition-colors hover:border-foreground/15 hover:bg-accent/60 active:cursor-grabbing"
                       >
-                        <Icon name={manifest.icon} className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="min-w-0 flex-1 truncate">{manifest.name}</span>
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span
+                          className={cn(
+                            "flex size-5 shrink-0 items-center justify-center rounded-[5px] border",
+                            style.chip
+                          )}
+                        >
+                          <Icon name={manifest.icon} className="size-3" />
+                        </span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {tToolName(manifest.id, manifest.name)}
+                        </span>
+                        <span
+                          className={cn(
+                            "font-mono text-[9px] uppercase tracking-wide",
+                            style.text
+                          )}
+                        >
                           {manifest.kind === "workflow"
                             ? "wf"
                             : categoryId === "basics"
@@ -158,13 +161,20 @@ export function WorkflowPalette({ onPick }: Props) {
                 </ul>
               ) : (
                 <p className="px-2 py-1 text-[11px] text-muted-foreground">
-                  No matches.
+                  {t("editor.noMatches")}
                 </p>
               )}
             </Section>
           );
         })}
       </nav>
+
+      <CommandPalette
+        mode="node"
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        onPick={onPick}
+      />
     </div>
   );
 }
@@ -174,16 +184,27 @@ function Section({
   open,
   onToggle,
   count,
+  tint,
+  dot,
+  expanded,
+  hiddenCount,
+  onMore,
   children,
 }: {
   label: string;
   open: boolean;
   onToggle: () => void;
   count?: number;
+  tint: string;
+  dot: string;
+  expanded: boolean;
+  hiddenCount: number;
+  onMore: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   return (
-    <div className="mt-1">
+    <div className={cn("mt-1 rounded-md pb-0.5", tint)}>
       <button
         type="button"
         onClick={onToggle}
@@ -191,12 +212,35 @@ function Section({
         className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
       >
         {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+        <span className={cn("size-1.5 shrink-0 rounded-full", dot)} />
         <span className="flex-1">{label}</span>
         {typeof count === "number" ? (
-          <span className="rounded-sm bg-muted px-1 font-mono text-[10px]">{count}</span>
+          <span className="rounded-sm bg-background/70 px-1 font-mono text-[10px]">{count}</span>
         ) : null}
       </button>
-      {open ? <div className="pt-0.5">{children}</div> : null}
+      {open ? (
+        <div className="px-1 pt-0.5">
+          {children}
+          {hiddenCount > 0 ? (
+            <button
+              type="button"
+              onClick={onMore}
+              className="mt-1 flex w-full items-center justify-center gap-1 rounded-md py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+            >
+              {expanded ? (
+                <>
+                  {t("common.showLess")} <ChevronDown className="size-3" />
+                </>
+              ) : (
+                <>
+                  {t("common.showMore")} ({hiddenCount}){" "}
+                  <ChevronRight className="size-3" />
+                </>
+              )}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

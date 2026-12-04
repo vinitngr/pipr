@@ -206,7 +206,7 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   theme: "system",
   accent: "neutral",
-  locale: "hi",
+  locale: "en",
   autosaveOutputs: true,
   autoSaveDrafts: true,
   compactCards: false,

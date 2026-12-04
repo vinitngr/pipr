@@ -57,6 +57,13 @@ export const en = {
   "tools.subtitle":
     "Every tool is also a workflow node. Processing happens in your browser — files never leave your device.",
   "tools.searchPlaceholder": "Search tools…",
+  "search.title": "Search tools & workflows",
+  "search.description": "Find a tool or workflow and open it.",
+  "search.nodesTitle": "Add a node",
+  "search.nodesPlaceholder": "Search nodes and workflows…",
+  "search.empty": "No tools or workflows found.",
+  "search.noNodes": "No matching nodes.",
+  "search.hint": "↑↓ navigate · ↵ open · esc close",
   "tools.all": "All",
   "tools.empty": "No tools match your search.",
   "tools.useInEditor": "Open in workflow editor",
@@ -159,6 +166,11 @@ export const en = {
   "settings.about": "About",
   "settings.aboutDesc":
     "Pipr is a local-first PDF workflow studio. No account, no upload, no telemetry.",
+  "editor.palette": "Palette",
+  "editor.searchNodes": "Search nodes",
+  "editor.basics": "Basics",
+  "editor.noMatches": "No matches.",
+
   "language.en": "English",
   "language.hi": "हिन्दी",
   "language.zh": "中文",
@@ -172,6 +184,8 @@ export const en = {
   "common.field": "field",
   "common.fields": "fields",
   "common.flow": "Flow",
+  "common.showMore": "Show more",
+  "common.showLess": "Show less",
 
   "home.heroBadge": "Local-first PDF & workflow studio",
   "home.recentlyUsed": "Recently used",

@@ -66,6 +66,8 @@ export const zh: Partial<Dictionary> = {
   "common.field": "字段",
   "common.fields": "字段",
   "common.flow": "流程",
+  "common.showMore": "显示更多",
+  "common.showLess": "收起",
 
   "home.title": "放入文件，输出干净的 PDF。",
   "home.subtitle":
@@ -96,6 +98,13 @@ export const zh: Partial<Dictionary> = {
   "tools.subtitle":
     "每个工具也是一个工作流节点。所有处理都在浏览器中完成——文件永远不会离开你的设备。",
   "tools.searchPlaceholder": "搜索工具…",
+  "search.title": "搜索工具与工作流",
+  "search.description": "查找并打开一个工具或工作流。",
+  "search.nodesTitle": "添加节点",
+  "search.nodesPlaceholder": "搜索节点和工作流…",
+  "search.empty": "未找到工具或工作流。",
+  "search.noNodes": "没有匹配的节点。",
+  "search.hint": "↑↓ 选择 · ↵ 打开 · esc 关闭",
   "tools.all": "全部",
   "tools.empty": "没有找到匹配的工具。",
   "tools.useInEditor": "在工作流编辑器中打开",
@@ -269,6 +278,11 @@ export const zh: Partial<Dictionary> = {
   "settings.keepHistory": "保留运行历史",
   "settings.keepHistoryDesc": "在历史中记录每次工具和工作流运行。关闭后不保存任何记录。",
   "settings.local": "100% 本地。没有数据离开你的设备。",
+  "editor.palette": "节点面板",
+  "editor.searchNodes": "搜索节点",
+  "editor.basics": "基础",
+  "editor.noMatches": "没有匹配项。",
+
   "language.en": "English",
   "language.hi": "हिन्दी",
   "language.zh": "中文",

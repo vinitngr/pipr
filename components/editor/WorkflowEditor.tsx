@@ -14,10 +14,13 @@ import {
   type Node,
   type NodeProps,
   type NodeTypes,
+  type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, createContext, useContext } from "react";
 import {
+  ArrowLeft,
   ChevronDown,
   CircleAlert,
   CircleCheck,
@@ -28,6 +31,7 @@ import {
   Play,
   Redo2,
   Save,
+  Search,
   SlidersHorizontal,
   Undo2,
   Wand2,
@@ -89,6 +93,8 @@ import { cn } from "@/lib/utils";
 import { isBinary } from "@/lib/engine/values";
 import { WorkflowPalette } from "./WorkflowPalette";
 import { useI18n } from "@/lib/i18n";
+import { PiprLogo } from "@/components/layout/PiprLogo";
+import { CommandPalette } from "@/components/search/CommandPalette";
 import { formatRelative } from "@/lib/utils/format";
 
 type EditorNodeData = {
@@ -187,7 +193,10 @@ export function WorkflowEditor({
   const [nodes, setNodes, onNodesChange] = useNodesState<EditorNode>(initial.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<EditorEdge>(initial.edges);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [nodeSearchOpen, setNodeSearchOpen] = useState(false);
   const [running, setRunning] = useState(false);
+  const flowRef = useRef<ReactFlowInstance<EditorNode, EditorEdge> | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [versions, setVersions] = useState<WorkflowVersionSnap[]>(
     initialWorkflow?.history ?? []
@@ -485,10 +494,13 @@ export function WorkflowEditor({
   };
 
   // ------------------------------------------------------------------ nodes
-  const addNode = (manifest: ToolManifest) => {
+  const addNode = (
+    manifest: ToolManifest,
+    position?: { x: number; y: number }
+  ) => {
     const id = uid(8);
-    const x = 240 + Math.random() * 80;
-    const y = 80 + Math.random() * 80;
+    const x = position?.x ?? 240 + Math.random() * 80;
+    const y = position?.y ?? 80 + Math.random() * 80;
     pushHistory("add");
     setNodes((current) => [
       ...current,
@@ -503,6 +515,36 @@ export function WorkflowEditor({
       },
     ]);
     setSelectedId(id);
+  };
+
+  /** Add a node in the middle of the visible canvas (click / search). */
+  const addNodeCentered = (manifest: ToolManifest) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const instance = flowRef.current;
+    if (rect && instance) {
+      const center = instance.screenToFlowPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+      addNode(manifest, { x: center.x - 110, y: center.y - 40 });
+      return;
+    }
+    addNode(manifest);
+  };
+
+  /** Drop a palette item where the cursor is. */
+  const addNodeAtScreen = (
+    manifest: ToolManifest,
+    clientX: number,
+    clientY: number
+  ) => {
+    const instance = flowRef.current;
+    if (!instance) {
+      addNode(manifest);
+      return;
+    }
+    const point = instance.screenToFlowPosition({ x: clientX, y: clientY });
+    addNode(manifest, { x: point.x - 110, y: point.y - 30 });
   };
 
   const deleteSelection = () => {
@@ -862,6 +904,11 @@ export function WorkflowEditor({
         duplicateSelection();
         return;
       }
+      if (mod && key === "k") {
+        event.preventDefault();
+        setNodeSearchOpen(true);
+        return;
+      }
       if (inField) return;
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
@@ -883,11 +930,27 @@ export function WorkflowEditor({
   return (
     <div className="flex min-h-0 w-full flex-1 overflow-hidden">
       <aside className="hidden w-72 shrink-0 border-r border-border bg-card/30 md:flex md:flex-col">
-        <WorkflowPalette onPick={(manifest) => addNode(manifest)} />
+        <WorkflowPalette onPick={(manifest) => addNodeCentered(manifest)} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+          <Link
+            href="/"
+            aria-label="Pipr home"
+            title="Pipr home"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent/60"
+          >
+            <PiprLogo className="size-6" />
+          </Link>
+          <Link
+            href="/workflows"
+            aria-label={t("workflows.title")}
+            title={t("workflows.title")}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -897,6 +960,19 @@ export function WorkflowEditor({
             {currentId ?? "new workflow"}
           </span>
           <div className="ml-auto flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5"
+              onClick={() => setNodeSearchOpen(true)}
+            >
+              <Search className="size-3.5" />
+              <span className="hidden sm:inline">{t("editor.searchNodes")}</span>
+              <kbd className="hidden rounded border border-border bg-muted px-1 py-0.5 font-mono text-[9px] text-muted-foreground md:inline-block">
+                ⌘K
+              </kbd>
+            </Button>
             {issues.length ? (
               <span className="inline-flex items-center gap-1 font-mono text-[11px] text-destructive">
                 <CircleAlert className="size-3" />
@@ -1001,12 +1077,33 @@ export function WorkflowEditor({
         </div>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_360px]">
-          <div className="relative min-h-0">
+          <div
+            className="relative min-h-0"
+            ref={canvasRef}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes("application/pipr-node")) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "copy";
+              }
+            }}
+            onDrop={(event) => {
+              const id = event.dataTransfer.getData("application/pipr-node");
+              if (!id) return;
+              event.preventDefault();
+              const manifest = getManifest(id);
+              if (manifest) {
+                addNodeAtScreen(manifest, event.clientX, event.clientY);
+              }
+            }}
+          >
             <NodeActionsContext.Provider value={nodeActions}>
             <ReactFlow
               nodes={nodes}
               edges={edges}
               nodeTypes={nodeTypes}
+              onInit={(instance) => {
+                flowRef.current = instance;
+              }}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
@@ -1220,6 +1317,13 @@ export function WorkflowEditor({
           onPublished={onPublished}
         />
       ) : null}
+
+      <CommandPalette
+        mode="node"
+        open={nodeSearchOpen}
+        onOpenChange={setNodeSearchOpen}
+        onPick={(manifest) => addNodeCentered(manifest)}
+      />
     </div>
   );
 }
